@@ -401,8 +401,8 @@ window.TRIVIA = {
      guion: lo que vas a contar antes de decir el nombre; lo ves en el celu como ayuda (no sale en la tele).
      ⚠️ Edades FICTICIAS: reemplazar. */
   jugadores: [
-    { nombre: 'Paulina',  foto: '', genero: 'f', edad: 25, rol: 'Auxiliar ingeniera biomédica', antiguedad: '2 años en Bioingeniería', frase: '', apodo: 'Subcampeona 2025', guion: "Recibamos a ella, que llega desde San Luis, ingeniera biomédica, 25 años. Viene de salir segunda en la trivia 2025 tras perder el desempate. Este año tiene revancha e intentará ir por la victoria. Con ustedes, Paulina." },
-    { nombre: 'Carolina', titulos: 1, foto: '', genero: 'f', edad: 26, rol: 'Auxiliar ingeniera biomédica', antiguedad: '2 años en Bioingeniería', frase: '', apodo: 'Campeona 2025', guion: "Ella es la vigente campeona de la edición 2025. ingeniera biomédica. Disfruta de la paz de su San Antonio querido, y aunque no quiere vernos la cara fuera del trabajo, hoy está acá para volver a llevarse la Victoria. Podrá repetir la hazaña? Con ustedes, Carolina." },
+    { nombre: 'Paulina', titulos: 1, foto: '', genero: 'f', edad: 25, rol: 'Auxiliar ingeniera biomédica', antiguedad: '2 años en Bioingeniería', frase: '', apodo: 'Campeona 2025', guion: "Recibamos a ella, que llega desde San Luis, ingeniera biomédica, 25 años. Es la vigente campeona de la edición 2025: ganó el desempate y se llevó la victoria. ¿Podrá repetir la hazaña? Con ustedes, Paulina." },
+    { nombre: 'Carolina', foto: '', genero: 'f', edad: 26, rol: 'Auxiliar ingeniera biomédica', antiguedad: '2 años en Bioingeniería', frase: '', apodo: 'Subcampeona 2025', guion: "Ella es ingeniera biomédica. Disfruta de la paz de su San Antonio querido, y aunque no quiere vernos la cara fuera del trabajo, hoy está acá por la revancha: viene de salir segunda en la trivia 2025 tras perder el desempate. Este año va por la victoria. Con ustedes, Carolina." },
     { nombre: 'Lucas',    foto: '', genero: 'm', edad: 29, rol: 'Técnico electrónico',          antiguedad: '2 años en Bioingeniería', frase: '', apodo: 'El más antiguo del equipo', guion: "Es el primer técnico de bioingeniería del servicio, el más antiguo del equipo. Con sus manos ha salvado cientos de dispositivos. Dice venir más preparado. ¿Le alcanzará esto para ganar? Con ustedes, Lucas." },
     { nombre: 'Tomás',    foto: '', genero: 'm', edad: 28, rol: 'Técnico electrónico',          antiguedad: '2 años en Bioingeniería', frase: '', apodo: 'El coscoíno', guion: "Llega el turno del coscoíno. Con una moto, él se recorrería todas las clínicas en un día. La última vez llegó diciendo que en una semana levantaba el hospital y se fue de acá con tan solo una vela. ¿Será que este año puede mejorar su nivel? Con ustedes, Tomás." },
     { nombre: 'Nicolás',  foto: '', genero: 'm', edad: 23, rol: 'Pasante',                      antiguedad: 'En Bioingeniería desde septiembre de 2026', frase: '', apodo: 'El ingreso más reciente', guion: "Por último, llega el turno del más reciente ingreso. Se perdió todo el año y hoy tiene que dar las mismas respuestas ¿Será capaz de suponer lo que no sabe? ¿Podrá competir a la altura de los más experimentados? Tiene la suerte de principiante de su lado, con ustedes, Nicolás." },
@@ -522,62 +522,70 @@ window.TRIVIA = {
     {
       // FOTO PIXELADA: la foto arranca muy pixelada y con Siguiente se aclara un nivel. En cada nivel, el que se anima
       // escribe y da vuelta la pizarra; si alguno acierta, gana los puntos de ese nivel y se revela la foto nítida.
-      // Fotos: carpeta "fotos" del repositorio, con los nombres foto1.jpg, foto2.jpg, foto3.jpg (en minúscula).
+      // Fotos: carpeta "fotos" del repositorio, con los nombres foto1.jpg … foto6.jpg (en minúscula).
       titulo: 'Foto pixelada',
       tipo: 'pixel',
       activa: true,
       musica: 'montana',               // suena toda la ronda, sin cortarse entre fotos (ver musica.montana)
-      niveles: [6, 10, 16],            // cuadraditos a lo ancho en cada nivel: 6 muy pixelada · 16 todavía bastante pixelada
+      niveles: [10, 18, 24],           // cuadraditos a lo ancho en cada nivel: 10 muy pixelada · 24 se adivina la forma
       puntosNivel: [300, 200, 100],    // lo que vale acertar en cada nivel
       preguntas: [
-        { imagen: 'fotos/foto1.jpg', texto: '¿Qué equipo es?', respuesta: 'Monitor Feas' },
-        { imagen: 'fotos/foto2.jpg', texto: '¿Qué equipo es?', respuesta: 'Monitor Mindray MEC-1200' },
-        { imagen: 'fotos/foto3.jpg', texto: '¿Qué equipo es?', respuesta: 'Centrífuga Gelec' },
+        { imagen: 'fotos/foto1.jpg', texto: '¿Qué equipo es?', respuesta: 'Monitor multiparamétrico Feas' },
+        { imagen: 'fotos/foto2.jpg', texto: '¿Qué equipo es?', respuesta: 'Tensiómetro de pared' },
+        { imagen: 'fotos/foto3.jpg', texto: '¿Qué equipo es?', respuesta: 'Cialítica ALM' },
+        { imagen: 'fotos/foto4.jpg', texto: '¿Qué equipo es?', respuesta: 'Cama eléctrica Stryker SV-2' },
+        { imagen: 'fotos/foto5.jpg', texto: '¿Qué equipo es?', respuesta: 'Holter Eccosur HT103' },
+        { imagen: 'fotos/foto6.jpg', texto: '¿Qué equipo es?', respuesta: 'Incubadora Medix PC305' },
       ],
     },
     {
       titulo: 'Opción múltiple',
       tipo: 'opciones',
       preguntas: [
-        { texto: '¿Cuál es el día de la semana que más tickets se realizaron?', respuesta: 'Martes',
-          nota: 'La diferencia es de solo 3 tickets.' },
-        { texto: '¿Quién fue la persona que más tickets realizó a Bioingeniería en 2025?',
-          opciones: ['Gabriela Avila', 'Yanina Gonzalez', 'Roxana Zalazar', 'Marcela Tula'], correctas: [0],
-          nota: 'Más de 100. Mención especial para Natalia Gutierrez, que entra en el top 5.' },
-        { texto: '¿A qué familia pertenece el equipo con más reportes de falla en el año?',
-          opciones: ['Autoclave', 'Polígrafo', 'Colposcopio', 'EEG'], correctas: [0, 1, 2, 3],
-          nota: '¡Todas correctas! Con 8 reportes cada uno, el autoclave, uno de los polígrafos, un colposcopio y el EEG empatan.' },
+        { texto: '¿Quién fue la persona que más tickets realizó a Bioingeniería en 2026?',
+          opciones: ['⚠️ A completar', 'Opción 2', 'Opción 3', 'Opción 4'], correctas: [0],
+          nota: '⚠️ Faltan los datos de 2026 (exportar de Metabase).' },
+        { texto: '¿Qué equipo tuvo más incidencias en 2026?',
+          opciones: ['⚠️ A completar', 'Opción 2', 'Opción 3', 'Opción 4'], correctas: [0],
+          nota: '⚠️ Faltan los datos de 2026 (exportar de Metabase).' },
+        // propuestas nuevas, con datos de la tabla de equipos de GLPI (17/11/2026)
+        { texto: '¿Qué marca tiene más equipos activos en el hospital?',
+          opciones: ['B. Braun', 'Mindray', 'Fresenius Kabi', 'Feas Electrónica'], correctas: [0],
+          nota: '145 equipos B. Braun, seguida de Mindray con 110.' },
+        { texto: '¿Qué servicio tiene más equipos a cargo?',
+          opciones: ['Cardiología', 'Terapia intensiva', 'UTI pediátrica y neonatal', 'Clínica médica'], correctas: [0],
+          nota: '168 equipos en Cardiología, seguida de Terapia intensiva con 150.' },
       ],
     },
     {
       titulo: '¿Quién dijo?',
       tipo: 'quien',
       preguntas: [
-        { mensajes: [{ texto: 'A eso le falta un adaptador o no?', hora: '14:02' }], respuesta: 'Magalí Bori' },
-        { mensajes: [{ texto: 'Holaa, recién llego a mi casa y me di cuenta que me traje el celu de la oficina', hora: '18:54' }], respuesta: 'Paulina' },
-        { mensajes: [{ texto: 'Olvídate, saco a flote al hospital en una semana', hora: '18:22' }], respuesta: 'Tomás' },
-        { mensajes: [{ texto: 'Pero lpm me olvidé el cargador', hora: '05:07' }], respuesta: 'Lucas' },
-        { mensajes: [{ texto: 'Y ese quién es? Jajajajaja', hora: '09:15' }], respuesta: 'Magui Bori' },
-        { mensajes: [{ texto: 'Alguien tiene 810 usd para prestarme', hora: '01:36' }], respuesta: 'Paulina' },
-        { mensajes: [{ texto: 'Y traé una pila AA', hora: '15:03' }, { texto: 'El termómetro no prende', hora: '15:03' }], respuesta: 'Magalí Bori' },
-        { mensajes: [{ texto: 'Perdón, necesito que exista un secador de pelo instantáneo', hora: '19:50' }], respuesta: 'Lucio Giuffrida (PPS)' },
-        { mensajes: [{ texto: 'Corté la luz', hora: '13:50' }], respuesta: 'Carolina' },
-        { mensajes: [{ texto: 'Hay olor a buenas vibras', hora: '18:24' }, { texto: 'Prendimos un palo santo', hora: '18:24' }], respuesta: 'Magui Bori' },
+        // ⚠️ A completar: la ronda no se juega mientras esté vacía
       ],
     },
     {
       titulo: 'Aproximación',
       tipo: 'aprox',
       preguntas: [
-        { texto: '¿Cuántos incidentes fueron realizados a Bioingeniería en el año 2025?', respuesta: 2114,
-          nota: 'Esto representa atender unos 10 tickets por día hábil.' },
-        { texto: '¿Cuántos MP se realizaron en el año 2025 según lo cargado en GLPI?', respuesta: 196 },
-        { texto: '¿Cuál es el récord de más MP realizados en un mismo mes este año?', respuesta: 39,
-          nota: 'Agosto: récord absoluto, seguido de octubre.' },
-        { texto: '¿Cuántos equipos activos tenemos registrados en GLPI en Córdoba?', respuesta: 1256,
-          nota: 'Incluye tensiómetros.' },
-        { texto: '¿Cuántas personas distintas hicieron un incidente a Bioingeniería?', respuesta: 287,
-          nota: 'Aproximadamente un cuarto del hospital.' },
+        { texto: '¿Cuántos incidentes fueron realizados a Bioingeniería en el año 2026, contando todas las sedes?', respuesta: 0,
+          nota: '⚠️ Falta el dato de 2026 (exportar de Metabase).' },
+        { texto: '¿Cuántos MP se realizaron en el año 2026 según lo cargado en GLPI, contando todas las sedes?', respuesta: 0,
+          nota: '⚠️ Falta el dato de 2026 (exportar de Metabase).' },
+        { texto: '¿Cuál es el récord de más MP realizados en un mismo mes este año, contando todas las sedes?', respuesta: 0,
+          nota: '⚠️ Falta el dato de 2026 (exportar de Metabase).' },
+        { texto: '¿Cuántos equipos activos tenemos registrados en GLPI, contando todas las sedes?', respuesta: 1858,
+          nota: 'Incluye tensiómetros. (Tabla de equipos de GLPI al 17/11/2026.)' },
+        { texto: '¿Cuántas personas distintas hicieron un incidente a Bioingeniería en 2026?', respuesta: 0,
+          nota: '⚠️ Falta el dato de 2026 (exportar de Metabase).' },
+        // propuestas nuevas, con datos de la tabla de equipos de GLPI (17/11/2026)
+        { texto: '¿Cuántos equipos requieren mantenimiento preventivo según la planificación?', respuesta: 582,
+          nota: 'De 1858 equipos activos, casi uno de cada tres. (GLPI, 17/11/2026.)' },
+        { texto: '¿Cuántas marcas distintas de equipos tenemos activas?', respuesta: 303,
+          nota: 'Más de 300 marcas para 1858 equipos. (GLPI, 17/11/2026.)' },
+        { texto: '¿Cuántos meses de experiencia en el hospital suma el equipo de Bioingeniería, contando los meses de PPS?', respuesta: 176 },
+        { texto: '¿En cuántas ubicaciones físicas diferentes tenemos equipamiento biomédico?', respuesta: 131,
+          nota: '⚠️ A confirmar: 131 ubicaciones completas distintas en GLPI (102 si se cuenta la ubicación reducida).' },
       ],
     },
 
@@ -592,14 +600,6 @@ window.TRIVIA = {
        con 5 jugadores puede haber 2 empates de entrada, más los que vuelvan a empatar).
      Los que no hacen falta se saltean solos. */
   desempates: [
-    { texto: '¿Cuántos kilómetros recorrió el equipo de Bioingeniería entre sedes en 2025?', respuesta: 1500,
-      nota: '⚠️ Pregunta de ejemplo: reemplazar.' },
-    { texto: '¿Cuántas horas de mantenimiento preventivo se cargaron en GLPI en 2025?', respuesta: 800,
-      nota: '⚠️ Pregunta de ejemplo: reemplazar.' },
-    // de reserva (por si alguno vuelve a empatar)
-    { texto: '¿Cuántas órdenes de trabajo se abrieron en GLPI en 2025?', respuesta: 3000,
-      nota: '⚠️ Pregunta de ejemplo (reserva): reemplazar.' },
-    { texto: '¿Cuántos equipos tiene cargados el inventario de Bioingeniería?', respuesta: 2500,
-      nota: '⚠️ Pregunta de ejemplo (reserva): reemplazar.' },
+    // ⚠️ A elegir entre las de aproximación. Sin desempates, un empate en el 1° comparte el premio.
   ],
 };
