@@ -157,7 +157,9 @@ window.TRIVIA = {
                   // revela: al tocar Revelar sale del bucle y la respuesta aparece justo en ese segundo; después el tema sigue hasta el final y pasa a "datos"
                   // tension: (opcional) segundo en que la luz pasa a tensión; si no está, al final del bucle
     final:        { id: 'vScraQIhz4M', archivo: 'final.mp3', volumen: 1, nombre: "Let's Play for One Million!", bucle: [15.95, 51.952], periodo: 4.00025,
-                    salto: 84.9, revela: 91.63, tension: 84.9 },
+                    salto: 84.9, revela: 91.63, tension: 84.9, despues: 'tension' },
+                  // despues: al terminar el tema (ya revelada la respuesta) sigue la música de tensión, no Spanish Flea.
+                  //   Es la misma de la cuenta final: empalma sin corte. La luz, después del golpe, vuelve al rojo de tensión (guion.despuesFinal).
                   // última pregunta y desempates: al revelar, en el próximo latido del bucle salta al cierre del tema (84,9 s)
                   // y la respuesta cae en el golpe final (91,63 s), después del silencio. Con «Revelar ahora», 2 s antes del golpe
                   // bucle: el pulso de tensión se repite cada 4 s (periodo): al revelar salta a la última vuelta, así la respuesta cae en ≤ 6 s
@@ -215,6 +217,7 @@ window.TRIVIA = {
      false = apagado · true = como sonaba antes · un número = volumen (1 = como antes, 0.6 = más bajo).
      Hoy solo queda el del ticket dorado, más bajo. Para recuperar alguno, cambiá false por true. */
   efectos: {
+    foto: 0.7,            // foto pixelada: aire y dos campanitas cuando sale la respuesta (la música de la ronda sigue sin cortarse)
     participantes: 0.5,   // un golpe seco con brillo dorado cuando aparece cada participante (0.5 = a mitad de volumen)
     ticket: 0.6,       // el ticket dorado: cuando aparece entre los premios, la explosión del ganador y el ticket que cruza la pantalla (🎫)
     apertura: false,   // golpes graves y aire de los avisos, los créditos, el logo de neón, el título y las frases de tu entrada
@@ -223,6 +226,15 @@ window.TRIVIA = {
     respuesta: false,  // campanas al revelar cada respuesta
     ajuste: false,     // golpe cuando sumás puntos a mano
   },
+
+  /* Al anunciar al ganador (la explosión), We Are the Champions sube dB decibeles y a los seg segundos vuelve a donde estaba.
+     false = sin subida */
+  ganadorSubida: { dB: 9, seg: 7 },
+  /* Marcadores entre rondas: al terminar cada ronda, el celu pregunta si lo mostrás (con una ayuda de cómo viene la partida).
+     false = como antes: el marcador sale siempre. El botón 🏆 sigue sirviendo para mostrarlo cuando quieras. */
+  marcadoresOpcionales: true,
+  /* Mezcla al pasar de un tema de YouTube a uno de archivo (ej.: premios → palabras de cierre), en ms */
+  mezclaMs: 2200,
 
   /* Cuánto dura el golpe de respuesta antes de pasar a la música de datos curiosos (ms) */
   respuestaMs: 4000,
@@ -373,6 +385,7 @@ window.TRIVIA = {
     redoble: 'oscuro',        // cae la luz durante el redoble...
     revelado: 'dorado',       // ...y explota justo con la respuesta (vuelve a brillar)
     despues: 'datos',         // para los datos curiosos (a los segundos que marques en el control): más luz
+    despuesFinal: 'tension',  // en la última pregunta y los desempates: después del golpe dorado vuelve a la tensión
     marcador: 'sala',
     cuenta: 'oscuro',
     ganadorRedoble: 'oscuro',

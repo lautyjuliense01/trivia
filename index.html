@@ -352,6 +352,25 @@ body.dimmed::after{background:radial-gradient(ellipse at 50% 45%, transparent 25
 .cdf.fin .cdf-seal{transition-delay:1.2s}
 .cdf.emp .cdf-pos{color:var(--gold)}
 @keyframes cdfPos{from{opacity:0;transform:scale(2.2)}to{opacity:1;transform:none}}
+/* Cuenta final como tablero: lugares arriba, banca abajo (los sellos vuelan a su lugar) */
+.v-cd.tablero{--w:clamp(96px,10.6vw,196px)}
+.cdb-slots,.cdb-banca{display:flex;justify-content:center;align-items:flex-end;gap:clamp(10px,2vw,36px);max-width:96vw;margin:clamp(10px,2.4vh,28px) auto 0}
+.cdb-banca{margin-top:clamp(12px,3vh,34px);padding-top:clamp(10px,2vh,22px);border-top:1px solid rgba(232,190,110,.22)}
+.cdb-slot,.cdb-spot{width:var(--w);display:flex;flex-direction:column;align-items:center}
+.cdb-ord{font-family:'Cinzel',serif;font-weight:900;font-size:clamp(26px,3.2vw,56px);line-height:1.1;color:rgba(232,200,140,.28);transition:color .6s ease 1s}
+.cdb-slot.lleno .cdb-ord{color:#fff;animation:cdfPos .7s cubic-bezier(.2,1.5,.4,1) 1s both}
+.cdb-slot.tie .cdb-ord::after{content:'⚔️';font-size:.5em;margin-left:.2em;vertical-align:middle}
+.cdb-box{position:relative;width:100%}
+.v-cd.tablero .cdf{width:100%}
+.cdb-box>.cdf[data-p]{position:absolute;left:0;top:0;will-change:transform;z-index:2}
+.cdb-ph.inv{visibility:hidden}
+.cdb-ring{width:100%;height:100%;border-radius:50%;border:2px dashed rgba(232,190,110,.35);box-sizing:border-box;transform:scale(.8);transition:opacity .4s ease .9s}
+.cdb-slot.lleno .cdb-ring{opacity:0}
+.v-cd.tablero .cdf-name{font-size:clamp(15px,1.7vw,28px)}
+.v-cd.tablero .cdf-pts{opacity:0;transition:opacity .6s ease 1.1s}
+.cdb-slot .cdf[data-p] .cdf-pts{opacity:1}
+.v-cd.tablero .cdf.fin,.v-cd.tablero .cdf.emp{transform:scale(1.1)}
+
 @keyframes cdfGlow{from{filter:drop-shadow(0 0 26px rgba(255,205,100,.6))}to{filter:drop-shadow(0 0 52px rgba(255,215,120,1))}}
 .cd-banner.on{margin:clamp(14px,3vh,34px) 0 0!important}
 .cd-banner.tarde{transition-delay:1.3s}   /* "Quedan los dos mejores…": un momento después del último puesto */
@@ -610,7 +629,8 @@ body.espejo .status-chip,body.espejo .yt-wrap,body.espejo #scr-sound,body.espejo
 #espejo-wrap iframe{position:absolute;left:0;top:0;width:1280px;height:720px;border:0;transform-origin:0 0;pointer-events:none}
 /* v32: presentamos con corte a negro y título entre polvo */
 .v-pt.duelo .pt-main{opacity:0;animation:ptDust 2.4s var(--pt,2.8s) cubic-bezier(.2,.7,.2,1) forwards,shine 3s calc(var(--pt,2.8s) + 1.2s) ease-out both!important}
-@keyframes ptDust{0%{opacity:0;filter:blur(22px);letter-spacing:.5em;transform:translateX(-4vw)}60%{opacity:1}100%{opacity:1;filter:blur(0) drop-shadow(0 0 26px rgba(255,200,110,.3));letter-spacing:.07em;transform:none}}
+@keyframes ptDust{0%{opacity:0;filter:blur(22px);transform:translateX(-4vw) scaleX(1.35)}60%{opacity:1}100%{opacity:1;filter:blur(0) drop-shadow(0 0 26px rgba(255,200,110,.3));transform:none}}   /* sin animar el espaciado: así los renglones no se reacomodan */
+.pt-l{display:block;white-space:nowrap}
 .v-pt.duelo .pt-line{animation-delay:calc(var(--pt,2.8s) + 1.6s)!important}
 .v-pt.duelo::before{content:'';position:fixed;inset:0;background:#000;z-index:0;animation:fadeOut 1.4s var(--pt,2.8s) ease-out forwards}
 .v-pt.duelo>*{position:relative;z-index:1}
@@ -1129,6 +1149,7 @@ body.telon-gl .trav,body.telon-gl .intro-valance{display:none}
 #nav-ticket{background:linear-gradient(180deg,#fff0c0,#e9c46a 55%,#b8862e);color:#3a1600;font-size:22px;box-shadow:0 3px 0 #7a5208}
 .navbar button{border:0;border-radius:14px;padding:16px 8px;font-weight:800;font-size:16px}
 #nav-prev,#nav-score{background:rgba(255,255,255,.1);color:var(--ink)}
+.marc-opc{border:2px solid var(--gold);border-radius:12px;padding:12px;margin:0 0 14px;background:rgba(255,200,90,.08)}
 #nav-score.on{background:var(--gold);color:#3a1600}
 #nav-next{background:linear-gradient(180deg,#ffe28a,var(--gold) 60%,var(--gold-deep));color:#3a1600;font-size:18px;box-shadow:0 3px 0 #8a5200}
 #nav-next:disabled{opacity:.5}
@@ -1395,7 +1416,7 @@ body{background:
 <script>
 (() => {
 'use strict';
-const VERSION = 'v85 · 18/11 00:10';
+const VERSION = 'v86 · 30/11 20:30';
 const D = window.TRIVIA;
 D.rondas = (D.rondas || []).filter(r => r && r.activa !== false && (r.preguntas || []).length);   // activa: false = la ronda no se juega
 const VOLUME = 70;   // nivel normal del show; de 70 a 100 queda para ajuste fino
@@ -1807,13 +1828,15 @@ function createMusic(containerId, tracks, onLabel, onMutedBlock, onEnded, conApo
     }
     if (fileTrack(key)) {
       if (ready && player.getPlayerState() === S().PLAYING) {
-        if (opts.xfade > 0) { await fadeTo(0, opts.xfade); if (gen0 !== playGen) return; opts = { ...opts, instant: false }; }
-        try { player.pauseVideo(); } catch {}
+        if (opts.xfade > 0) { await fadeTo(0, opts.xfade); if (gen0 !== playGen) return; opts = { ...opts, instant: false }; try { player.pauseVideo(); } catch {} }
+        else if (!opts.instant) ytFadeOut(MEZCLA_MS);   // mezcla: el tema de YouTube baja mientras el archivo entra (antes se cortaba seco)
+        else try { player.pauseVideo(); } catch {}
       }
       current = key; loopOn = !!tr.bucle; swapStop(); volverPropio(); needsFadeIn = false;
       try { await fPlay(key, opts); return; } catch { if (current !== key || !ready) return; }   // si el archivo falla, sigue con YouTube
     }
     if (!ready) return;
+    clearInterval(ytOutT);   // si venía bajando para dejarle lugar a un archivo, ya no
     if (opts.xfade > 0 && player.getPlayerState() === S().PLAYING) {
       // lo que suena se apaga despacio y recién después arranca el tema nuevo
       const gen = playGen; loopOn = false; swapStop();
@@ -1830,6 +1853,31 @@ function createMusic(containerId, tracks, onLabel, onMutedBlock, onEnded, conApo
     onLabel && onLabel('Cargando: ' + tr.name);
   }
 
+  // YouTube → archivo: el de YouTube se apaga solo mientras el archivo ya suena; al final se pausa
+  let ytOutT = null, boostT = null;
+  const MEZCLA_MS = D.mezclaMs != null ? +D.mezclaMs : 2200;
+  function ytFadeOut(ms) {
+    clearInterval(ytOutT); clearInterval(fadeTimer);
+    const p = player; let from = lv(); try { from = p.getVolume(); } catch {}
+    const t0 = performance.now();
+    ytOutT = setInterval(() => {
+      const k = Math.min(1, (performance.now() - t0) / ms);
+      try { p.setVolume(Math.round(from * Math.pow(1 - k, 1.5))); } catch {}
+      if (k >= 1) { clearInterval(ytOutT); try { p.pauseVideo(); } catch {} }
+    }, 50);
+  }
+  // Subida momentánea: el tema que suena sube "db" decibeles en upMs, se queda así hasta holdMs y vuelve a donde estaba
+  function boost(db, holdMs, upMs = 350, downMs = 1500) {
+    clearTimeout(boostT);
+    const k0 = current; if (!k0) return;
+    const g = Math.pow(10, db / 20);
+    if (F) { fFade(lv() * g, upMs); boostT = setTimeout(() => { if (F && current === k0) fFade(lv(), downMs); }, holdMs); return; }
+    if (!ready) return;
+    const to = Math.round(lv() * g);
+    if (to > 100) log(`La subida de ${db} dB no entra entera (quedaría en ${to}, el máximo es 100): sube hasta 100`, 'e');
+    fadeTo(Math.min(100, to), upMs);
+    boostT = setTimeout(() => { if (current === k0) fadeTo(lv(), downMs); }, holdMs);
+  }
   async function stop(ms = 900) {
     if (F) { current = null; const gen = ++playGen; await fFade(0, ms); if (gen === playGen) fKill(0); onLabel && onLabel('Música: en pausa'); return; }
     if (!ready) return;
@@ -1997,7 +2045,7 @@ function createMusic(containerId, tracks, onLabel, onMutedBlock, onEnded, conApo
   function ramp(to, ms) { if (F) { musicVol = to; fFade(lv(), Math.max(300, ms)); return; } if (!ready) return; rampOn = true; musicVol = to; fadeTo(lv(), Math.max(300, ms)).then(() => { rampOn = false; }); }
   function cancelRamp() { if (!rampOn) return; clearInterval(fadeTimer); rampOn = false; }
   function setLevel(now) { if (F) { fFade(lv(), now ? 30 : 300); return; } if (!ready || !current) return; try { if (needsFadeIn) return; if (now) { clearInterval(fadeTimer); player.setVolume(lv()); } else fadeTo(lv(), 300); } catch {} }
-  return { play, stop, cue, enableSound, status, setLevel, ramp, cancelRamp, duck, pos, release, relock, seek, toggle, rate, setPartner, setLoopCfg, lend, raw: () => player, isLent: () => !!lentTo, looping: () => (F ? F.loop : loopOn), isReady: () => ready, current: () => current };
+  return { play, stop, boost, cue, enableSound, status, setLevel, ramp, cancelRamp, duck, pos, release, relock, seek, toggle, rate, setPartner, setLoopCfg, lend, raw: () => player, isLent: () => !!lentTo, looping: () => (F ? F.loop : loopOn), isReady: () => ready, current: () => current };
 }
 
 
@@ -3172,7 +3220,7 @@ Object.entries(D.musica || {}).forEach(([k, v]) => {
   const bucle = Array.isArray(t.bucle) && t.bucle.length === 2 && t.bucle[1] > t.bucle[0] ? t.bucle.map(Number) : null;
   const lista = Array.isArray(t.lista) ? t.lista.filter(x => typeof x === 'string' && x) : null;   // varios videos que van rotando (ej.: la previa)
   if (lista && lista.length && !t.id) t.id = lista[0];
-  if (t.id || t.archivo) TRACKS[k] = { id: t.id, lista: lista && lista.length > 1 ? lista : null, archivo: t.archivo || null, rate: +t.velocidad > 0 ? +t.velocidad : null, salida: t.salida || null, periodo: +t.periodo > 0 ? +t.periodo : null, salto: t.salto != null ? +t.salto : null, name: t.nombre || k, start: t.inicio || 0, vol: t.volumen, credito: t.credito !== false, bucle, fundido: +t.fundido > 0 ? +t.fundido : 0, recorte: Array.isArray(t.recorte) && t.recorte[1] > t.recorte[0] ? t.recorte.map(Number) : null, revela: t.revela != null ? +t.revela : null, tension: t.tension != null ? +t.tension : null,
+  if (t.id || t.archivo) TRACKS[k] = { id: t.id, lista: lista && lista.length > 1 ? lista : null, archivo: t.archivo || null, rate: +t.velocidad > 0 ? +t.velocidad : null, salida: t.salida || null, periodo: +t.periodo > 0 ? +t.periodo : null, salto: t.salto != null ? +t.salto : null, name: t.nombre || k, start: t.inicio || 0, vol: t.volumen, credito: t.credito !== false, bucle, fundido: +t.fundido > 0 ? +t.fundido : 0, recorte: Array.isArray(t.recorte) && t.recorte[1] > t.recorte[0] ? t.recorte.map(Number) : null, revela: t.revela != null ? +t.revela : null, tension: t.tension != null ? +t.tension : null, despues: typeof t.despues === 'string' ? t.despues : null,
     loop: t.repetir != null ? !!t.repetir : (bucle ? false : !['redoble', 'respuesta', 'anfitrionVoz'].includes(k)) };
 });
 
@@ -3186,6 +3234,7 @@ const ptsOf = q => q.tipo === 'pixel' ? Math.max(...pixPuntos(q)) : q.puntos != 
 const exactoOf = q => q.exacto != null ? +q.exacto : Math.max(PTS.exacto, ptsOf(q));
 /* Desempates: preguntas de aproximación (datos.js: desempates: [ ... ]; también vale el viejo "desempate" suelto) */
 const DESEMPATES = (Array.isArray(D.desempates) ? D.desempates : (D.desempate ? [D.desempate] : [])).filter(Boolean).map(q => ({ ...q, tipo: 'aprox' }));
+const MARC_OPC = D.marcadoresOpcionales !== false;   // marcadores entre rondas: los decidís en el celu al terminar cada ronda
 const PROGRAMA = (D.programa && D.programa.activo !== false && D.programa.frases || []).filter(Boolean);
 function buildScript() {
   const s = [{ k: 'previa', label: 'Previa (espera en negro con música)' }];
@@ -3435,13 +3484,39 @@ function aplicarBucleAj(st) {
 const mmssD = t => Math.floor(t / 60) + ':' + (t % 60).toFixed(1).padStart(4, '0');
 const tensionOf = b => (b.tension != null ? b.tension : (b.bucle ? b.bucle[1] : b.revela - 6));
 
+/* Título de "Presentamos": renglones fijos (cortados parejos, o donde va \n en datos.js) y tamaño que entra en el ancho.
+   Antes el título se acomodaba solo y, mientras se cerraba el espaciado de letras, pasaba de 3 renglones a 2: parecía redibujarse. */
+/* Cuenta final: orden de los sellos en la banca. Mezclado pero fijo (sale del nombre y la edición, no del puntaje): no adelanta nada */
+function cdMezcla() {
+  const h = t => { let x = 2166136261; for (const c of t) { x ^= c.codePointAt(0); x = Math.imul(x, 16777619); } return x >>> 0; };
+  return P.map((p, i) => i).sort((a, b) => h(P[a].nombre + D.edicion) - h(P[b].nombre + D.edicion));
+}
+function ptLineas(txt) {
+  const g = String(txt), sp = g.length > 18 && !g.includes('\n') ? [...g.matchAll(/ /g)].map(m => m.index).sort((a, b) => Math.abs(a - g.length / 2) - Math.abs(b - g.length / 2))[0] : null;
+  const ls = g.includes('\n') ? g.split('\n') : sp != null ? [g.slice(0, sp), g.slice(sp + 1)] : [g];
+  const n = Math.max(...ls.map(l => l.length)), fs = Math.min(6.4, 86 / (Math.max(6, n) * 0.86)).toFixed(2);
+  return `<div class="pt-main" style="font-size:min(${fs}vw,108px)">${ls.map(l => `<span class="pt-l">${esc(l)}</span>`).join('')}</div>`;
+}
 const FOTO_ESTILO = (D.fotos && D.fotos.estilo) || 'duotono';
 /* Fondo de la espera (previa): seda dorada en movimiento, rayos lentos desde el centro, anillos que laten y polvo de luz.
    Dibujado en canvas a la resolución real de la tele (sin gradientes en bandas ni pixelado). Se apaga solo al salir de la pantalla. */
 function previaFondo(cv) {
-  const ctx = cv.getContext('2d'); if (!ctx) return;
-  let W = 0, H = 0, dpr = 1;
-  const fit = () => { dpr = Math.min(2, window.devicePixelRatio || 1); W = cv.clientWidth || innerWidth; H = cv.clientHeight || innerHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); };
+  // v-fluida: los degradados y el brillo de las motas se arman una sola vez (antes eran ~100 degradados nuevos por cuadro),
+  // todo se mueve por reloj (no por cuadro: si la compu saltea uno, no da tirones) y, si la compu no llega, baja la resolución interna.
+  const ctx = cv.getContext('2d', { alpha: false }); if (!ctx) return;
+  let W = 0, H = 0, esc = Math.min(1.5, window.devicePixelRatio || 1), cx = 0, cy = 0, R = 0, bg = null, rayG = [];
+  const sprite = (size, stops) => { const c = document.createElement('canvas'); c.width = c.height = size; const x = c.getContext('2d'), g = x.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+    stops.forEach(([o, col]) => g.addColorStop(o, col)); x.fillStyle = g; x.fillRect(0, 0, size, size); return c; };
+  const MOTA = sprite(64, [[0, 'rgba(255,236,190,1)'], [.35, 'rgba(255,200,110,.45)'], [1, 'rgba(255,180,80,0)']]);
+  const CORE = sprite(512, [[0, 'rgba(255,226,170,.5)'], [.25, 'rgba(240,170,70,.22)'], [1, 'rgba(120,60,0,0)']]);
+  const fit = () => {
+    W = cv.clientWidth || innerWidth; H = cv.clientHeight || innerHeight;
+    cv.width = Math.max(2, Math.round(W * esc)); cv.height = Math.max(2, Math.round(H * esc));
+    cx = W / 2; cy = H / 2; R = Math.hypot(W, H) / 2;
+    bg = ctx.createRadialGradient(cx, cy, 0, cx, cy, R); bg.addColorStop(0, '#2a1503'); bg.addColorStop(.45, '#120803'); bg.addColorStop(1, '#030100');
+    rayG = [.055, .04].map(op => { const g = ctx.createRadialGradient(cx, cy, R * .06, cx, cy, R);
+      g.addColorStop(0, `rgba(255,214,140,${op * 1.6})`); g.addColorStop(.5, `rgba(214,150,60,${op})`); g.addColorStop(1, 'rgba(120,70,10,0)'); return g; });
+  };
   fit(); addEventListener('resize', fit);
   const rnd = (a, b) => a + Math.random() * (b - a);
   const motas = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), r: rnd(1.2, 7), v: rnd(.004, .016), f: rnd(.3, 1.3), p: rnd(0, 6.28), a: rnd(.12, .55) }));
@@ -3450,63 +3525,64 @@ function previaFondo(cv) {
     { y: .52, a: .17, v: -.08, p: 2.1, n: 46, s: .0048, o: .09 },
     { y: .72, a: .12, v: .14, p: 4.0, n: 30, s: .0040, o: .065 },
   ];
-  let last = 0;
+  cintas.forEach(c => { c.col = Array.from({ length: c.n }, (_, k) => { const u = k / (c.n - 1), br = Math.sin(u * Math.PI);
+    return { u, off: (u - .5) * c.n * c.s, lw: 1 + 1.6 * br, st: `rgba(${(255 - 40 * u) | 0},${(196 + 30 * br) | 0},${(96 + 60 * br) | 0},${(c.o * (.35 + .65 * br)).toFixed(3)})` }; }); });
+  let prev = 0, ema = 16.7, desde = performance.now(), ajuste = performance.now();
   const frame = ms => {
     if (!cv.isConnected) { removeEventListener('resize', fit); return; }
     requestAnimationFrame(frame);
-    if (ms - last < 30) return; last = ms;   // ~30 cuadros por segundo: fluido y liviano
-    const t = ms / 1000, cx = W / 2, cy = H / 2, R = Math.hypot(W, H) / 2;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const dt = prev ? Math.min(100, ms - prev) : 16.7; prev = ms;
+    // si la compu no llega a ~50 cuadros por segundo, baja la resolución interna (el fondo es suave: no se nota) en vez de saltear cuadros
+    ema = ema * 0.95 + dt * 0.05;
+    if (ms - desde > 2500 && ms - ajuste > 3000 && ema > 21 && esc > 0.55) { esc = Math.max(0.5, esc * 0.8); ajuste = ms; fit(); }
+    const t = ms / 1000;
+    ctx.setTransform(esc, 0, 0, esc, 0, 0);
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
-    const bg = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
-    bg.addColorStop(0, '#2a1503'); bg.addColorStop(.45, '#120803'); bg.addColorStop(1, '#030100');
     ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
     ctx.globalCompositeOperation = 'lighter';
     // rayos: dos abanicos que giran lento en sentidos opuestos
-    [[18, .020, .055], [11, -.013, .04]].forEach(([n, vel, op], q) => {
+    [[18, .020], [11, -.013]].forEach(([n, vel], q) => {
+      ctx.fillStyle = rayG[q]; ctx.beginPath();
       for (let i = 0; i < n; i++) {
         const a = t * vel + i * 6.2832 / n + q, w = 6.2832 / n * (.22 + .12 * Math.sin(t * .2 + i * 1.7 + q));
-        const g = ctx.createRadialGradient(cx, cy, R * .06, cx, cy, R);
-        g.addColorStop(0, `rgba(255,214,140,${op * 1.6})`); g.addColorStop(.5, `rgba(214,150,60,${op})`); g.addColorStop(1, 'rgba(120,70,10,0)');
-        ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(cx, cy);
-        ctx.lineTo(cx + R * Math.cos(a - w), cy + R * Math.sin(a - w)); ctx.lineTo(cx + R * Math.cos(a + w), cy + R * Math.sin(a + w)); ctx.closePath(); ctx.fill();
+        ctx.moveTo(cx, cy); ctx.lineTo(cx + R * Math.cos(a - w), cy + R * Math.sin(a - w)); ctx.lineTo(cx + R * Math.cos(a + w), cy + R * Math.sin(a + w)); ctx.closePath();
       }
+      ctx.fill();
     });
     // seda: cintas de hilos dorados que ondulan
     ctx.lineCap = 'round';
+    const paso = Math.max(16, W / 90);
     cintas.forEach(c => {
-      for (let k = 0; k < c.n; k++) {
-        const u = k / (c.n - 1), off = (u - .5) * c.n * c.s, br = Math.sin(u * Math.PI);
-        ctx.strokeStyle = `rgba(${(255 - 40 * u) | 0},${(196 + 30 * br) | 0},${(96 + 60 * br) | 0},${(c.o * (.35 + .65 * br)).toFixed(3)})`;
-        ctx.lineWidth = 1 + 1.6 * br;
-        ctx.beginPath();
-        for (let x = -20; x <= W + 20; x += 14) {
-          const X = x / W, ph = t * c.v + c.p;
-          const y = (c.y + off * (1 + .8 * Math.sin(X * 3.1 + ph * 1.3))
-            + c.a * Math.sin(X * 2.4 + ph + u * .9) * .6 + c.a * .4 * Math.sin(X * 5.3 - ph * 1.7 + u * 1.6)) * H;
+      const ph = t * c.v + c.p;
+      c.col.forEach(h => {
+        ctx.strokeStyle = h.st; ctx.lineWidth = h.lw; ctx.beginPath();
+        for (let x = -20; x <= W + 20 + paso; x += paso) {
+          const X = x / W;
+          const y = (c.y + h.off * (1 + .8 * Math.sin(X * 3.1 + ph * 1.3)) + c.a * Math.sin(X * 2.4 + ph + h.u * .9) * .6 + c.a * .4 * Math.sin(X * 5.3 - ph * 1.7 + h.u * 1.6)) * H;
           x === -20 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
         }
         ctx.stroke();
-      }
+      });
     });
     // anillos que salen del centro, como un latido lento
+    ctx.lineWidth = 1.5;
     for (let i = 0; i < 4; i++) {
       const p = ((t / 11 + i / 4) % 1), r = R * (.05 + .85 * p);
-      ctx.strokeStyle = `rgba(255,214,150,${(.22 * Math.sin(p * Math.PI) ** 2).toFixed(3)})`; ctx.lineWidth = 1.5;
+      ctx.strokeStyle = `rgba(255,214,150,${(.22 * Math.sin(p * Math.PI) ** 2).toFixed(3)})`;
       ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.2832); ctx.stroke();
     }
     // corazón de luz
-    const pul = .85 + .15 * Math.sin(t * .7), co = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * .42 * pul);
-    co.addColorStop(0, 'rgba(255,226,170,.5)'); co.addColorStop(.25, 'rgba(240,170,70,.22)'); co.addColorStop(1, 'rgba(120,60,0,0)');
-    ctx.fillStyle = co; ctx.fillRect(0, 0, W, H);
-    // polvo de luz que sube y titila
+    const rc = R * .42 * (.85 + .15 * Math.sin(t * .7));
+    ctx.drawImage(CORE, cx - rc, cy - rc, rc * 2, rc * 2);
+    // polvo de luz que sube y titila (velocidad por reloj: ~igual que antes a 30 cuadros por segundo)
+    const k = dt / 33.3;
     motas.forEach(m => {
-      m.y -= m.v * .03; if (m.y < -.05) { m.y = 1.05; m.x = Math.random(); }
-      const x = (m.x + .02 * Math.sin(t * m.f + m.p)) * W, y = m.y * H, al = m.a * (.55 + .45 * Math.sin(t * m.f * 2 + m.p));
-      const g = ctx.createRadialGradient(x, y, 0, x, y, m.r * 3);
-      g.addColorStop(0, `rgba(255,236,190,${al.toFixed(3)})`); g.addColorStop(.35, `rgba(255,200,110,${(al * .45).toFixed(3)})`); g.addColorStop(1, 'rgba(255,180,80,0)');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, m.r * 3, 0, 6.2832); ctx.fill();
+      m.y -= m.v * .03 * k; if (m.y < -.05) { m.y = 1.05; m.x = Math.random(); }
+      const x = (m.x + .02 * Math.sin(t * m.f + m.p)) * W, y = m.y * H, s = m.r * 3;
+      ctx.globalAlpha = Math.max(0, m.a * (.55 + .45 * Math.sin(t * m.f * 2 + m.p)));
+      ctx.drawImage(MOTA, x - s, y - s, s * 2, s * 2);
     });
+    ctx.globalAlpha = 1;
   };
   requestAnimationFrame(frame);
 }
@@ -3854,7 +3930,7 @@ function wideReverb(ctx) {
 }
 /* Efectos generados por la app, por grupo (datos.js → efectos): false = apagado · true = como siempre · número = volumen (0.6 = más bajo).
    Por defecto solo queda el del ticket dorado, más bajo. FX('grupo', fn) corre fn con el volumen de ese grupo (o no la corre). */
-const EFECTOS = Object.assign({ participantes: 0.5, ticket: 0.6, apertura: false, tarjetas: false, cuenta: false, respuesta: false, ajuste: false }, D.efectos || {});
+const EFECTOS = Object.assign({ foto: 0.7, participantes: 0.5, ticket: 0.6, apertura: false, tarjetas: false, cuenta: false, respuesta: false, ajuste: false }, D.efectos || {});
 let fxVol = 1;
 const fxNivel = g => { const v = EFECTOS[g]; return v === true ? 1 : (+v > 0 ? +v : 0); };
 function FX(grupo, fn) { const v = fxNivel(grupo); if (!v) return; const prev = fxVol; fxVol = v; try { fn(); } finally { fxVol = prev; } }
@@ -3946,6 +4022,8 @@ const SFX = {
   // el ticket dorado: golpe enorme, acorde mayor de bronces, coro y lluvia de campanas
   ticket() { boomGrave(1.1); sfxTimbal(55, 1); sfxBronces([146.8, 220, 293.7, 370, 440], 2.4, 0.2, 0.02, 3200); sfxCoro([293.7, 370, 440, 587.3], 3.8, 0.08, 0.1); sfxCampanas(1174.7, [0, 4, 7, 12, 16, 19], 0.09, 0.09, 0.15); },
   // cuenta final: cada puesto que se revela pega más fuerte y más arriba a medida que se acerca al podio
+  // foto pixelada: aire que sube y dos campanitas (quinta y octava), corto y sin golpe grave, para no pisar la música
+  foto() { whoosh(300); fxLater(() => sfxCampanas(1318.5, [0, 7, 12], 0.1, 0.07), 250); },
   puesto(pos = 5) { const up = Math.max(0, 6 - pos), r = [0, 2, 3, 5, 7, 9][Math.min(5, up)]; sfxTimbal(semi(65, r / 2), 0.6 + up * 0.08); sfxBronces([semi(130.8, r), semi(196, r), semi(261.6, r)], 0.7 + up * 0.15, 0.1 + up * 0.015); if (pos <= 3) sfxCampanas(semi(659.3, r), [0, 7, 12], 0.07, 0.08, 0.1); },
 };
 function boomGrave(size = 1, when = 0) {
@@ -4060,8 +4138,11 @@ function createDirector(music, fx) {
   let lastKey, lastMoment, lastSlide, afterT = null, vozT = null;
   let temaSt = null, temaEsperando = null;   // tu tema después de la voz: 'hold' = espera el toque del celu · 'go' = ya
   const RESP_MS = D.respuestaMs == null ? 4000 : D.respuestaMs;
+  let sigue = null;   // el tema de la pregunta terminó y pasó a otro (datos, o tensión en la última): mientras siga el mismo momento, manda ese
   function apply(st) {
-    const m = st.manual ? 'manual:' + st.manual : momentOf(st), key = musicKeyOf(st);
+    const m = st.manual ? 'manual:' + st.manual : momentOf(st);
+    let key = musicKeyOf(st);
+    if (sigue && sigue.slide === st.slide && sigue.m === m && !st.manual) { if (key === sigue.de) key = sigue.a; } else sigue = null;
     temaSt = st.tema || null; TEMA_ESPERA = temaSt === 'hold' || !!temaEsperando;
     if (temaEsperando && temaSt === 'go' && m === 'presentador' && st.slide === lastSlide) {   // estaba esperando (o en la pausa en negro): arranca ya
       const k = temaEsperando; temaEsperando = null; TEMA_ESPERA = false; clearTimeout(afterT); music.play(k, { instant: true });
@@ -4122,6 +4203,12 @@ function createDirector(music, fx) {
       else if (parte === 'creditos') afterT = setTimeout(() => music.play('cine', { instant: true }), Math.max(900, CEL - 300 - cineOff(SCRIPT[st.slide])));
       lastKey = key; lastMoment = m; return;   // (antes quedaba "sin tema" en los avisos y cualquier cambio de estado arrancaba la música de Dolby)
     }
+    // Ronda con música propia (ej.: la foto pixelada con Grieg): revelar no corta ni cambia el tema, sigue sonando igual
+    const slQ = SCRIPT[st.slide] || {}, rmQ = slQ.k === 'pregunta' && !st.overlay && D.rondas[slQ.r] && D.rondas[slQ.r].musica;
+    if (rmQ && key === rmQ && lastKey === rmQ && music.current() === rmQ && STEPS.includes(m)) {
+      if (fx && lastMoment === 'redoble') fx.stop(150);
+      lastKey = key; lastMoment = m; return;
+    }
     if (fx && ['pizarras', 'tension'].includes(m) && TRACKS.redoble) fx.cue('redoble');
     if (m === 'redoble') {
       music.stop(250);
@@ -4144,8 +4231,9 @@ function createDirector(music, fx) {
   // terminó el tema de la pregunta (después de revelar): pasa a la música de "revelado" (datos curiosos)
   apply.ended = k => {
     if (k !== lastKey || !TRACKS[k] || !TRACKS[k].bucle || lastMoment !== 'revelado') return;
-    const nx = (D.momentos || {}).revelado;
-    if (nx && TRACKS[nx]) { music.play(nx); lastKey = nx; }
+    // despues (datos.js, en el tema): lo que sigue al terminar · si no, la música de "revelado" (datos curiosos)
+    const nx = TRACKS[k].despues || (D.momentos || {}).revelado;
+    if (nx && TRACKS[nx]) { music.play(nx); sigue = { slide: lastSlide, m: lastMoment, de: k, a: nx }; lastKey = nx; }
   };
   return apply;
 }
@@ -4883,7 +4971,7 @@ function initScreen() {
         beams.setup('top3');
         const ps = cuentaPasos(st.results || {}), nCg = ps.filter(x => x.t === 'g').length, k = Math.min(st.sub || 0, ps.length);
         if (k === 0) { beams.clearPools(); beams.level(.55); beams.play('calm'); break; }   // todavía no se reveló nada: los reflectores no señalan a nadie
-        if (ps[k - 1]) scanLock(() => sqa(`.cdf[data-g="${ps[k - 1].g.pos}"]`), 450);
+        if (ps[k - 1]) scanLock(() => sqa(`.cdf[data-g="${ps[k - 1].g.pos}"]`), 1250);   // después de que el sello llega a su lugar
         if (k === nCg) later(1900, () => scanLock(() => sqa('.cdf.fin'), 600));   // terminó la cuenta: a los que quedan
         break;
       }
@@ -5142,7 +5230,7 @@ function initScreen() {
       // corte seco a negro (golpe) y, cuando entra la música western, el título se arma entre polvo
       const at = (PT_CORTE / 1000).toFixed(2) + 's';
       h = `<div class="v v-pt duelo" style="--pt:${at}"><div class="pt-dust">${Array.from({ length: 70 }, () => `<i style="top:${(30 + Math.random() * 40).toFixed(1)}%;animation-delay:calc(var(--pt) + ${(Math.random() * 2.2).toFixed(2)}s);animation-duration:${(2.2 + Math.random() * 2.5).toFixed(2)}s;--dy:${((Math.random() - 0.5) * 18).toFixed(1)}vh"></i>`).join('')}</div>
-        <div class="pt-main">${esc((D.presentamos && D.presentamos.titulo) || 'Presentamos a los participantes')}</div><div class="pt-line"></div></div>`;
+        ${ptLineas((D.presentamos && D.presentamos.titulo) || 'Presentamos a los participantes')}<div class="pt-line"></div></div>`;
     } else if (sl.k === 'cine') {
       const credHTML = (c, fin) => {
         if (typeof c === 'string') c = { grande: c };
@@ -5305,12 +5393,17 @@ function initScreen() {
         <div class="cont-row">${P.map((p, i) => `<div class="cont-card" style="animation-delay:${0.25 + i * 0.4}s">${PRES_NUEVA ? `<div class="cont-seal">${sealHTML(p, 'c' + i)}</div>` : `<div class="pl-photo">${photoHTML(p)}</div>`}<div class="script">${esc(p.nombre)}</div></div>`).join('')}</div>
         <div class="cont-sub" style="animation-delay:${0.6 + P.length * 0.4}s">¿Quién se llevará ${esc(PREMIO)}?</div></div>`;
     } else if (sl.k === 'cuenta') {
-      // los cinco sellos, encendidos y en el orden de siempre (no dice nada del resultado): cada toque apaga a quien queda en ese puesto
-      const sellos = P.map((p, i) => `<div class="cdf" data-p="${i}"><div class="cdf-seal">${sealHTML(p, 'cd' + i)}</div><div class="cdf-name">${esc(p.nombre)}</div><div class="cdf-pos"></div><div class="cdf-pts"></div></div>`).join('');
+      // Tablero de puestos: arriba los lugares vacíos (1° … último), abajo los sellos mezclados (orden fijo que no tiene nada que ver
+      // con el puntaje) y sin estrellas de ediciones anteriores. Cada toque lleva a quien corresponde a su lugar, del último hacia arriba.
+      const hueco = `<div class="cdf cdb-ph"><div class="cdf-seal"><div class="cdb-ring"></div></div><div class="cdf-name">&nbsp;</div><div class="cdf-pts">&nbsp;</div></div>`;
+      const sello = i => `<div class="cdf" data-p="${i}"><div class="cdf-seal">${sealHTML({ ...P[i], titulos: 0 }, 'cd' + i)}</div><div class="cdf-name">${esc(P[i].nombre)}</div><div class="cdf-pts"></div></div>`;
+      const slots = P.map((_, i) => `<div class="cdb-slot" data-s="${i}"><div class="cdb-ord">${i + 1}°</div><div class="cdb-box">${hueco}</div></div>`).join('');
+      const banca = cdMezcla().map(i => `<div class="cdb-spot" data-o="${i}"><div class="cdb-box">${hueco.replace('cdb-ph', 'cdb-ph inv')}${sello(i)}</div></div>`).join('');
       // la cuenta aparece recién cuando ya suena la música de tensión (si no avisa, a los 5 s)
       cdGo = () => { cdGo = null; const v = stage.querySelector('.v-cd'); if (v) v.classList.remove('espera'); };
       cineHits.push(setTimeout(() => { if (cdGo) cdGo(); }, 5000));
-      h = `<div class="v v-cd enter espera"><h2 class="script">La cuenta final</h2><div class="round-sub" style="margin-top:4px">Del último al primero</div><div class="cdf-row" style="--n:${P.length}">${sellos}</div><div class="cd-banner" id="cd-banner"></div></div>`;
+      h = `<div class="v v-cd tablero enter espera"><h2 class="script">La cuenta final</h2><div class="round-sub" style="margin-top:4px">Los puestos se revelan del último al primero</div>
+        <div class="cdb-slots" style="--n:${P.length}">${slots}</div><div class="cd-banner" id="cd-banner"></div><div class="cdb-banca">${banca}</div></div>`;
     } else if (sl.k === 'enjuego') {
       const PR = ENJ();
       h = `<div class="v v-enjuego enter s0" id="venj">
@@ -5546,24 +5639,37 @@ function initScreen() {
       $('#q-results').innerHTML = resultsHTML(sl, st);
       if (st.step === 'revelado' && (changed || cur.step !== 'revelado')) {
         confetti();
-        if (!changed && D.sonidoRespuesta !== false) FX('respuesta', chimeDorado);
+        if (!changed && qOf(sl).tipo === 'pixel') FX('foto', SFX.foto);   // foto pixelada: un brillo corto cuando sale la respuesta (la música sigue)
+        else if (!changed && D.sonidoRespuesta !== false) FX('respuesta', chimeDorado);
         const f = document.createElement('div'); f.className = 'flash suave'; document.body.appendChild(f); setTimeout(() => f.remove(), 700);
       }
     } else if (sl.k === 'cuenta') {
       if (!changed && JSON.stringify(st.results) !== JSON.stringify(cur.results)) { buildSlide(st, sl); return updateSlide(st, sl, true); }
       const R = st.results || {}, ps = cuentaPasos(R), k = Math.min(st.sub || 0, ps.length), nCg = ps.filter(x => x.t === 'g').length;
-      const de = new Map(); ps.slice(0, k).forEach(x => x.g.players.forEach(pi => de.set(pi, x)));   // lo ya revelado, por participante
+      const de = new Map(); ps.slice(0, k).forEach(x => x.g.players.forEach((pi, j) => de.set(pi, { x, s: x.g.pos - 1 + j })));   // lo ya revelado: a qué lugar va cada uno
+      // lleva el sello a su caja (con animación: sale de donde está y vuela hasta el lugar)
+      const mover = (el, box, anim) => {
+        const a = el.getBoundingClientRect(); box.appendChild(el);
+        if (!anim) return;
+        const b = el.getBoundingClientRect();
+        el.style.transition = 'none'; el.style.transform = `translate(${(a.left - b.left).toFixed(1)}px,${(a.top - b.top).toFixed(1)}px)`; void el.offsetWidth;
+        el.style.transition = 'transform 1.15s cubic-bezier(.3,1.1,.4,1)'; el.style.transform = '';
+        clearTimeout(el._t); el._t = setTimeout(() => { el.style.transition = ''; }, 1300);
+      };
       let fresh = false;
-      stage.querySelectorAll('.cdf').forEach(el => {
-        const x = de.get(+el.dataset.p), on = !!x, c = el.children;
-        if (on && !el.dataset.g) {   // recién ahora se escribe su puesto
-          fresh = true; el.dataset.g = x.g.pos;
-          c[2].textContent = x.g.pos + '°'; c[3].textContent = fmtPts(x.g.score) + ' pts';
-        } else if (!on && el.dataset.g) { delete el.dataset.g; c[2].textContent = ''; c[3].textContent = ''; }
-        el.classList.toggle('out', on && x.t === 'g');            // se apaga: ya tiene su puesto
-        el.classList.toggle('emp', on && x.t === 'empate');       // empatados en el 1°: siguen encendidos
-        el.classList.toggle('tie', on && x.g.players.length > 1); // ⚔️
-        el.classList.toggle('fin', !on && nCg > 0 && k >= nCg);   // terminó la cuenta: los que quedan encendidos
+      stage.querySelectorAll('.cdf[data-p]').forEach(el => {
+        const pi = +el.dataset.p, d = de.get(pi);
+        const box = d ? stage.querySelector(`.cdb-slot[data-s="${d.s}"] .cdb-box`) : stage.querySelector(`.cdb-spot[data-o="${pi}"] .cdb-box`);
+        if (box && el.parentElement !== box) { if (d) fresh = true; mover(el, box, !changed); }
+        if (d) { el.dataset.g = d.x.g.pos; el.querySelector('.cdf-pts').textContent = fmtPts(d.x.g.score) + ' pts'; }
+        else { delete el.dataset.g; el.querySelector('.cdf-pts').textContent = ''; }
+        el.classList.toggle('emp', !!d && d.x.t === 'empate');   // empatados en el 1°: brillan
+        el.classList.toggle('fin', !d && nCg > 0 && k >= nCg);   // terminó la cuenta: los que quedan en la banca
+      });
+      stage.querySelectorAll('.cdb-slot').forEach(sl2 => {   // cada lugar: vacío (número tenue) o con su puesto real (en un empate, el mismo número)
+        const el = sl2.querySelector('.cdf[data-p]'), d = el && de.get(+el.dataset.p);
+        sl2.classList.toggle('lleno', !!d); sl2.classList.toggle('tie', !!d && d.x.g.players.length > 1);
+        sl2.querySelector('.cdb-ord').textContent = d ? d.x.g.pos + '°' : (+sl2.dataset.s + 1) + '°';
       });
       const empate = k > nCg;   // ya se reveló el empate en el 1°
       if (fresh && !changed) {
@@ -5595,6 +5701,9 @@ function initScreen() {
           box.innerHTML = winnerHTML(st);
           fixPhotos(box);
           confetti(); confettiLoop = setInterval(confetti, 3500);
+          // al anunciar al ganador, la música sube (ganadorSubida.dB) y a los ganadorSubida.seg vuelve a donde estaba
+          const SUB = D.ganadorSubida === false ? null : { dB: 9, seg: 7, ...(D.ganadorSubida || {}) };
+          if (!changed && SUB && SUB.dB && ['suspenso', 'redoble'].includes(cur.step)) music.boost(+SUB.dB, +SUB.seg * 1000, SUB.subeMs || 350, SUB.bajaMs || 1800);
           if (!changed && cur.step === 'suspenso') { FX('ticket', SFX.ticket); const f = document.createElement('div'); f.className = 'flash duro'; document.body.appendChild(f); setTimeout(() => f.remove(), 500); box.classList.remove('boom'); void box.offsetWidth; box.classList.add('boom'); }
         }
       }
@@ -6477,9 +6586,26 @@ function initControl() {
   function hace(sl) {
     if (!sl) return false;
     if (sl.k === 'cuenta') return cuentaPasos(S.results).length > 0;   // si no hay nada para revelar (ni puestos ni empate arriba), se saltea
+    if (sl.k === 'marcador' && MARC_OPC) return !!(S.verMarcador || {})[sl.r];   // marcadores opcionales: solo si lo pediste al terminar la ronda
     if (sl.k === 'desempate') return (sl.s || 0) < planFinal(S.results).ties.length;
     if (sl.k === 'ganador' && sl.g != null) { const pl = planFinal(S.results); return sl.g === (pl.pre != null ? pl.pre : pl.ties.length); }
     return true;
+  }
+  // Marcadores entre rondas: opcionales (datos.js → marcadoresOpcionales: false = como antes, siempre)
+  function marcPend() { const sl = SCRIPT[S.slide], n = SCRIPT[S.slide + 1]; return MARC_OPC && isQ(sl) && S.step === 'revelado' && !S.overlay && n && n.k === 'marcador' ? n : null; }
+  // cómo viene la partida: diferencia entre el 1° y el 2° contra lo que queda en juego (lo máximo que puede sumar uno solo)
+  function marcAyuda() {
+    const g = rankGroups(S.results), quedan = SCRIPT.slice(S.slide + 1).filter(x => x.k === 'pregunta').map(qOf).reduce((a, q) => a + (q.tipo === 'aprox' ? exactoOf(q) : ptsOf(q)), 0);
+    const una = Math.max(PTS.comun, ...SCRIPT.slice(S.slide + 1).filter(x => x.k === 'pregunta').map(qOf).map(q => q.tipo === 'aprox' ? exactoOf(q) : ptsOf(q)));
+    const top = g[0], seg = g[1], dif = top && seg ? top.score - seg.score : 0;
+    let txt;
+    if (!top || top.score === 0) txt = 'Nadie sumó todavía: mostrarlo no aporta mucho.';
+    else if (top.players.length > 1) txt = `Empate arriba (${top.players.map(i => esc(P[i].nombre)).join(', ')}): mostrarlo suma tensión.`;
+    else if (dif > quedan) txt = `⚠️ ${esc(P[top.players[0]].nombre)} ya no puede ser alcanzado (${fmtPts(dif)} pts de ventaja, quedan ${fmtPts(quedan)} en juego): mostrarlo adelanta el final.`;
+    else if (dif <= una) txt = `Va parejo: ${fmtPts(dif)} pts entre el 1° y el 2° (una sola pregunta lo da vuelta). Mostrarlo suma tensión.`;
+    else txt = `Hay diferencia: ${fmtPts(dif)} pts entre el 1° y el 2°, con ${fmtPts(quedan)} todavía en juego. Mostrarlo puede desanimar a los de abajo.`;
+    const lista = g.map(x => `<span>${x.pos}° ${x.players.map(i => esc(P[i].nombre)).join(', ')}</span><b>${fmtPts(x.score)}</b>`).join('');
+    return { txt, lista };
   }
   function nextIndex(from, dir) {
     let i = from + dir;
@@ -6494,7 +6620,7 @@ function initControl() {
     const fest = +($('#st-fest-ms') ? $('#st-fest-ms').value : 6000);
     msRev = Math.max(300, msRev); msTen = Math.min(msRev, Math.max(0, msTen));
     const steps = [[msTen, GUION.redoble || 'oscuro'], [msRev, GUION.revelado || 'dorado']];
-    if (fest > 0) steps.push([msRev + fest, GUION.despues || 'sala']);
+    if (fest > 0) steps.push([msRev + fest, despuesLook()]);
     clearLights(); runSteps(steps, !revPlan || !revPlan.tenFired);
     const t0 = Date.now();
     revPlan = { ...(revPlan || {}), end: t0 + msRev, total: Math.max(revPlan ? revPlan.total : 0, msRev), tenFired: msTen <= 0 };
@@ -6510,6 +6636,8 @@ function initControl() {
     };
     upd(); revTick = setInterval(upd, 200);
   }
+  // luz después de la respuesta: en la última pregunta y los desempates (los del tema "final") queda en tensión, no pasa a la cálida
+  const despuesLook = () => { const sl = SCRIPT[S.slide]; return isQ(sl) && musicKeyOf({ slide: S.slide, step: 'pregunta' }) === 'final' ? (GUION.despuesFinal || 'tension') : (GUION.despues || 'sala'); };
   function revDone() { revPlan = null; clearInterval(revTick); clearTimeout(revealT); $('#rev-toast').hidden = true; }
   $('#rev-skip').addEventListener('click', () => { if (revPlan && link) { link.send({ type: 'saltar', slide: S.slide }); log('⚡ Revelar ahora: el tema salta al golpe de la respuesta', 'o'); } });
   $('#rev-cancel').addEventListener('click', () => {
@@ -6596,7 +6724,7 @@ function initControl() {
     }
     const D_ms = S.delayMs || 0;
     const steps = D_ms > 0 ? [[0, GUION.redoble || 'oscuro'], [D_ms, GUION.revelado || 'dorado']] : [[0, GUION.revelado || 'dorado']];
-    if (fest > 0) steps.push([D_ms + fest, GUION.despues || 'sala']);
+    if (fest > 0) steps.push([D_ms + fest, despuesLook()]);
     runSteps(steps);
     if (D_ms > 0) {
       S.step = 'redoble'; commit();
@@ -6774,6 +6902,7 @@ function initControl() {
     if (sl.k === 'enjuego' && D.ticketDorado && (S.sub || 0) === ENJ().length + 1) return '🎫 El ticket dorado ▶';
     const n = SCRIPT[nextIndex(S.slide, 1)];
     if (!n) return 'Fin';
+    if (marcPend() && n.k === 'ronda') return `⏭ Ronda ${n.r + 1} · sin marcador ▶`;
     if (n.k === 'presentacion' && PRES_NUEVA) return `🎤 ${P[n.p].nombre} ▶`;
     return { gracias: '🙏 Palabras de cierre ▶', enjuego: '🎁 Lo que está en juego ▶', premios: '🎁 Premios ▶', cierre: '🎬 Cierre ▶', intro: 'Intro ▶', presentamos: 'Presentamos ▶', presentacion: 'Participante ▶', contendientes: 'Todos juntos ▶', presentador: '🎤 Presentador ▶', reglas: '📜 Cómo se juega ▶', ronda: 'Ronda ▶', pregunta: 'Pregunta ▶', marcador: 'Marcador ▶', cuenta: 'Cuenta final ▶', desempate: '⚔️ Desempate ▶', ganador: '👑 Ganador ▶' }[n.k] || 'Siguiente ▶';
   }
@@ -6858,7 +6987,7 @@ function initControl() {
     else if (sl.k === 'cuenta') {
       const ps = cuentaPasos(S.results), k = Math.min(S.sub || 0, ps.length), cg = ps.filter(x => x.t === 'g').map(x => x.g), emp = ps.some(x => x.t === 'empate');
       const rg = rankGroups(S.results), arriba = rg.slice(0, rg.length - cg.length), ocu = cuentaOculta(S.results), empOk = emp && k >= ps.length;
-      h = `<div class="now-title">Cuenta final</div><p class="muted">La tele arranca con los sellos de todos encendidos (sin puestos ni empates). Cada toque apaga a quien queda en ese puesto, del último hacia arriba, y al final quedan encendidos solo los que pelean arriba.${cg.length ? ` Al terminar dice <b>${esc(cuentaQuedan(S.results))}</b>, el mismo cartel haya o no empate arriba.` : ''}
+      h = `<div class="now-title">Cuenta final</div><p class="muted">La tele muestra arriba los lugares vacíos y abajo los sellos mezclados (sin estrellas ni puestos). Cada toque lleva a quien corresponde a su lugar, del último hacia arriba, y al final quedan en la banca solo los que pelean arriba.${cg.length ? ` Al terminar dice <b>${esc(cuentaQuedan(S.results))}</b>, el mismo cartel haya o no empate arriba.` : ''}
         ${emp ? `Después, con otro toque, salen juntos los empatados en el 1° y el cartel <b>${esc(cuentaEmpate(S.results))}</b>` : `Quedan sin revelar ${NUM_TXT[ocu] || ocu} (el 1° y ${ocu > 2 ? 'los empatados en el 2°' : 'el 2°'}), así el ganador no se sabe por descarte`}.</p>
         <div class="mini-score">${cg.map((g, i) => `<span style="${i < k ? '' : 'opacity:.45'}">${g.pos}° ${g.players.map(x => esc(P[x].nombre)).join(', ')}${g.players.length > 1 ? ' ⚔️' : ''}${i < k ? ' ✓' : ''}</span><b>${g.score}</b>`).join('')}
         ${arriba.map(g => `<span>${empOk ? '' : '🔒 '}${g.pos}° ${g.players.map(x => esc(P[x].nombre)).join(', ')}${g.players.length > 1 ? ' ⚔️' : ''}${empOk ? ' ✓' : ''}</span><b>${g.score}</b>`).join('')}</div>`;
@@ -6889,6 +7018,11 @@ function initControl() {
         ? (q.correctas || []).map(i => `<div class="ans-op"><span class="ans-l">${'ABCDEF'[i]}</span><span>${esc(q.opciones[i])}</span></div>`).join('')
         : esc(ans);
       h = `<div class="now-title">${txt}</div>${opts}${tieInfo}<div class="answer"><small>Respuesta</small>${ansHTML}</div>${q.nota ? `<div class="note"><small>Dato curioso</small>${esc(q.nota)}</div>` : ''}`;
+      const mp = marcPend();
+      if (mp) { const a = marcAyuda();
+        h = `<div class="marc-opc"><div class="now-title" style="margin:0 0 4px">🏆 Terminó la ronda ${mp.r + 1}: ¿mostrás el marcador?</div>
+          <p class="muted" style="margin:0 0 8px">${a.txt}</p><div class="mini-score">${a.lista}</div>
+          <div class="row" style="gap:8px;margin-top:10px"><button class="btn" id="marc-si" style="flex:1">🏆 Mostrar marcador</button><button class="btn ghost" id="marc-no" style="flex:1">⏭ Seguir sin marcador</button></div></div>` + h; }
       // Ajuste fino del bucle del tema (para que el salto no se note)
       const bk = bucleKeyOf(S);
       if (bk && !TRACKS[bk].archivo && D.bucleAjuste === true) {
@@ -6925,6 +7059,8 @@ function initControl() {
     const pixPaso = d => { const q = qOf(sl), N = pixNiveles(q).length; S.pix = { ...(S.pix || {}) }; S.pix[sl.id] = Math.max(0, Math.min(N - 1, (+S.pix[sl.id] || 0) + d)); commit(); };
     if ($('#pix-mas')) $('#pix-mas').addEventListener('click', () => pixPaso(1));
     if ($('#pix-menos')) $('#pix-menos').addEventListener('click', () => pixPaso(-1));
+    if ($('#marc-si')) $('#marc-si').addEventListener('click', () => { const mp = marcPend(); if (!mp) return; S.verMarcador = { ...(S.verMarcador || {}), [mp.r]: true }; goSlide(S.slide + 1); });
+    if ($('#marc-no')) $('#marc-no').addEventListener('click', () => { const mp = marcPend(); if (!mp) return; if (S.verMarcador) { S.verMarcador = { ...S.verMarcador }; delete S.verMarcador[mp.r]; } goSlide(nextIndex(S.slide, 1)); });
     if ($('#pix-ya')) $('#pix-ya').addEventListener('click', () => { if (!marcado(sl) && !confirm('No marcaste a nadie. ¿Revelar igual?')) return; reveal(); });
     notaRender();
     body.querySelectorAll('[data-modo]').forEach(b => b.addEventListener('click', () => ponerModo(b.dataset.modo === '1')));
