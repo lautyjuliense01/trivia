@@ -208,8 +208,9 @@ details summary{cursor:pointer;color:var(--gold);font-weight:700;font-size:13px}
 @keyframes shake{0%{transform:translate(0,0) rotate(0)}25%{transform:translate(-4px,2px) rotate(-1deg)}50%{transform:translate(3px,-2px) rotate(1deg)}75%{transform:translate(-2px,-1px)}100%{transform:translate(0,0)}}
 .v-q.has-opts .ticket{display:none!important}
 .s-redoble.has-opts .opts{animation:none}
-.v-q.q-wait .q-text,.v-q.q-wait .opts,.v-q.q-wait .chat{opacity:0;transform:translateY(24px) scale(.98)}
-.v-q .q-text,.v-q .opts,.v-q .chat{transition:opacity .8s ease,transform .8s cubic-bezier(.2,1.2,.4,1)}
+.v-q.q-wait .q-text,.v-q.q-wait .opts,.v-q.q-wait .chat,.v-q.q-wait .pix-wrap,.v-q.q-wait .ticket{opacity:0;transform:translateY(24px) scale(.98)}
+.v-q .q-text,.v-q .opts,.v-q .chat,.v-q .pix-wrap{transition:opacity .8s ease,transform .8s cubic-bezier(.2,1.2,.4,1)}
+.v-q .pix-wrap{transition-delay:.25s}   /* la foto entra un toque después del texto */
 .v-q.q-wait .q-num{animation:numPulse 1.1s ease-in-out infinite}
 @keyframes numPulse{50%{transform:scale(1.08);text-shadow:0 0 10px #fff,0 0 60px rgba(255,190,60,1),4px 4px 0 var(--gold-deep)}}
 .q-hint{display:none}
@@ -444,6 +445,9 @@ body.dimmed::after{background:radial-gradient(ellipse at 50% 45%, transparent 25
 .pix{display:block;max-width:min(78vw,1200px);max-height:50vh;width:auto;height:auto;border:3px solid rgba(232,190,110,.75);border-radius:10px;box-shadow:0 0 40px rgba(255,190,90,.25);image-rendering:pixelated;background:#000}
 .pix-niv{font-family:'Cinzel',serif;font-size:clamp(14px,1.4vw,22px);color:#f3dfae;letter-spacing:.05em;min-height:1.3em}
 .pix-niv b{color:var(--gold)}
+.round-rules{list-style:none;padding:0;margin:clamp(16px,3.5vh,40px) auto 0;max-width:min(1100px,82vw);text-align:center}
+.round-rules li{font-family:'Cinzel',serif;font-size:clamp(17px,1.9vw,32px);line-height:1.35;color:#f3dfae;margin:.5em 0;opacity:0;animation:fadeIn .9s ease both}
+.round-rules li::before{content:'◆';color:var(--gold);font-size:.55em;vertical-align:middle;margin-right:.7em}
 .pv-cv{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;animation:fadeIn 4s ease forwards}
 .pv-vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 75% 70% at 50% 50%,transparent 45%,rgba(0,0,0,.55) 78%,#000 100%)}
 .previa-code{position:absolute;z-index:2;right:24px;bottom:20px;color:#6d6252;font-size:14px;letter-spacing:.1em}
@@ -1416,7 +1420,7 @@ body{background:
 <script>
 (() => {
 'use strict';
-const VERSION = 'v86 · 30/11 20:30';
+const VERSION = 'v88 · 06/12 16:05';
 const D = window.TRIVIA;
 D.rondas = (D.rondas || []).filter(r => r && r.activa !== false && (r.preguntas || []).length);   // activa: false = la ronda no se juega
 const VOLUME = 70;   // nivel normal del show; de 70 a 100 queda para ajuste fino
@@ -3234,7 +3238,10 @@ const ptsOf = q => q.tipo === 'pixel' ? Math.max(...pixPuntos(q)) : q.puntos != 
 const exactoOf = q => q.exacto != null ? +q.exacto : Math.max(PTS.exacto, ptsOf(q));
 /* Desempates: preguntas de aproximación (datos.js: desempates: [ ... ]; también vale el viejo "desempate" suelto) */
 const DESEMPATES = (Array.isArray(D.desempates) ? D.desempates : (D.desempate ? [D.desempate] : [])).filter(Boolean).map(q => ({ ...q, tipo: 'aprox' }));
-const MARC_OPC = D.marcadoresOpcionales !== false;   // marcadores entre rondas: los decidís en el celu al terminar cada ronda
+const MARC_OPC = D.marcadoresOpcionales !== false;
+const GOLPE_SEG = D.presentador && D.presentador.golpeTema != null ? +D.presentador.golpeTema : null;   // segundo del tema en que cae el golpe de entrada
+function pixDescuento(sl) { const r = D.rondas[(sl || {}).r] || {}; return r.descuento != null ? +r.descuento : 50; }   // foto pixelada: cuánto descuenta cada toque de más
+function golpeTxt() { const t = GOLPE_SEG || 0; return `a los ${Math.floor(t / 60)}:${String(Math.round(t % 60)).padStart(2, '0')} del tema`; }   // marcadores entre rondas: los decidís en el celu al terminar cada ronda
 const PROGRAMA = (D.programa && D.programa.activo !== false && D.programa.frases || []).filter(Boolean);
 function buildScript() {
   const s = [{ k: 'previa', label: 'Previa (espera en negro con música)' }];
@@ -3317,7 +3324,8 @@ function awardsFor(q, res) {
     const ex = Math.abs(parseNum(res.g[who[0]]) - q.respuesta) < 1e-9;
     return who.map(p => ({ p, pts: ex ? exactoOf(q) : ptsOf(q), exacto: ex }));
   }
-  if (q.tipo === 'pixel') { const pp = pixPuntos(q); return (res.ok || []).map(p => ({ p, pts: pp[Math.min(pp.length - 1, +((res.niv || {})[p] || 0))], exacto: false, niv: +((res.niv || {})[p] || 0) })); }
+  if (q.tipo === 'pixel') { const pp = pixPuntos(q); return (res.ok || []).map(p => { const niv = +((res.niv || {})[p] || 0), desc = +((res.desc || {})[p] || 0);
+    return { p, pts: Math.max(0, pp[Math.min(pp.length - 1, niv)] - desc), exacto: false, niv, desc }; }); }   // desc: lo que descontaste por respuesta incompleta
   return (res.ok || []).map(p => ({ p, pts: ptsOf(q), exacto: false }));
 }
 function pointsFor(q, res) { return awardsFor(q, res).map(a => a.p); }
@@ -4619,7 +4627,7 @@ function initScreen() {
       const apA = D.presentador.apagonAntes != null ? D.presentador.apagonAntes : 3;   // después de "Con ustedes": todo a oscuras para que entres en la oscuridad (y el humo)
       if (!apagon && apA > 0 && gT != null && mS && mS.key === 'anfitrion' && mS.t >= gT - apA) { apagon = true; document.body.classList.add('apagon'); beams.level(0); }
       if (!aDerecha && gT != null && mS && mS.key === 'anfitrion' && mS.t >= gT - (D.presentador.reflectoresAntes != null ? D.presentador.reflectoresAntes : 0.5)) { aDerecha = true; beamsDerecha(apagon); }
-      if (cur.autoGolpe != null && mS && mS.key === 'anfitrion' && mS.t >= cur.autoGolpe) { hostGolpe(vh); if (link) link.send({ type: 'golpe' }); return; }
+      if (gT != null && mS && mS.key === 'anfitrion' && mS.t >= gT) { hostGolpe(vh); if (link) link.send({ type: 'golpe' }); return; }   // el golpe sale siempre solo, en su segundo del tema
       if (idx !== active && idx >= 0) {
         if (active >= 0 && !fadedOut) { els[active].classList.remove('on'); els[active].classList.add('off'); }
         els[idx].classList.remove('off'); void els[idx].offsetWidth; els[idx].classList.add('on');
@@ -5092,7 +5100,9 @@ function initScreen() {
     // la pantalla baja a negro junto con ella y lo nuevo aparece desde el negro cuando arranca su tema: imagen y música entran juntas.
     let XF = 0;
     if (from && st.slide !== cur.slide && !st.manual && !cur.manual && !st.overlay && !cur.overlay) {
-      if (isQ(from)) XF = D.desvanecerMs == null ? 5000 : D.desvanecerMs;
+      if (isQ(from)) XF = rondaConMusica(cur.slide) && rondaConMusica(cur.slide) === rondaConMusica(st.slide)
+        ? (D.desvanecerFotoMs == null ? 1600 : D.desvanecerFotoMs)   // entre fotos de la misma ronda la música sigue: solo un pestañeo a negro
+        : (D.desvanecerMs == null ? 5000 : D.desvanecerMs);
       else { const mA = momentOf(cur), mB = momentOf(st), kA = musicKeyOf(cur), kB = musicKeyOf(st);
         if (mA !== mB && kA && kA !== kB && (FUNDIDOS[mB] || 0) >= 1500) XF = FUNDIDOS[mB]; }
     }
@@ -5106,7 +5116,8 @@ function initScreen() {
       render(h.st);
       // si el tema nuevo ya arrancó durante el negro, lo que espera la música (número de la pregunta, título de premios, cuenta) sale ya
       try { const ms = music.status(); if (ms && ms.key && ms.t > 0.05 && window.__onTrackPlaying) window.__onTrackPlaying(ms.key); } catch {}
-      setTimeout(() => { capa.style.transition = 'opacity 1400ms ease-out'; capa.style.opacity = '0'; setTimeout(() => capa.remove(), 1500); }, 250);
+      const sale = Math.min(1400, Math.max(500, XF - 600));
+      setTimeout(() => { capa.style.transition = `opacity ${sale}ms ease-out`; capa.style.opacity = '0'; setTimeout(() => capa.remove(), sale + 100); }, 250);
     }, XF + 150);
   }
   function render(st) {
@@ -5328,16 +5339,17 @@ function initScreen() {
       // el corto lo presenta una productora chica, "Bioingeniería Surround", con su cartel de neón (corto.presenta en datos.js)
       const pres = CORTO.intro === false || CORTO.presenta === false ? null : { estudio: 'Bioingeniería Animation Studios', texto: CORTO.introTexto || 'presenta', ...(CORTO.presenta || {}) };
       const MINI = pres ? (CORTO.introMs || 7200) : 0;
+      const T0 = 300 + Math.round((CORTO.negroAntes != null ? +CORTO.negroAntes : 3) * 1000);   // segundos en negro antes de la productora (corto.negroAntes)
       // después del cartel de la productora y antes del video: las advertencias, una por vez, como al comienzo de una película (corto.advertencias)
       const ADV = (CORTO.advertencias || []).filter(Boolean).map(a => typeof a === 'string' ? { texto: a } : a);
-      let tA = MINI ? MINI + 900 : 400;
+      let tA = MINI ? T0 + MINI + 600 : T0 + 100;
       const advHTML = ADV.map(a => {
         const dur = Math.round((a.seg || Math.min(9, 3 + String(a.texto).length / 22)) * 1000), at = tA; tA += dur + 500;
         return `<div class="cine-adv" style="animation-delay:${at}ms;animation-duration:${dur}ms">${String(a.texto).split('\n').map(l => `<p>${esc(l)}</p>`).join('')}</div>`;
       }).join('');
-      h = `<div class="cine"><div class="cine-black" style="animation:none;opacity:1"></div>${MINI ? `<div class="cine-card ident-card mini" style="animation-delay:300ms;animation-duration:${MINI}ms">${neonHTML(pres)}</div>` : ''}${advHTML}</div>`;
-      if (MINI) setTimeout(() => neonRun(300, MINI, cineHits), 0);   // el zumbido del neón va con el grupo 'apertura' (ver neonRun)
-      cineHits.push(setTimeout(() => cortoStart(st.slide), ADV.length ? tA + 300 : (MINI ? MINI + 500 : 0)));
+      h = `<div class="cine"><div class="cine-black" style="animation:none;opacity:1"></div>${MINI ? `<div class="cine-card ident-card mini" style="animation-delay:${T0}ms;animation-duration:${MINI}ms">${neonHTML(pres)}</div>` : ''}${advHTML}</div>`;
+      if (MINI) setTimeout(() => neonRun(T0, MINI, cineHits), 0);   // el zumbido del neón va con el grupo 'apertura' (ver neonRun)
+      cineHits.push(setTimeout(() => cortoStart(st.slide), ADV.length ? tA + 300 : (MINI ? T0 + MINI + 200 : T0)));
     } else if (sl.k === 'intro') {
       const ed = esc(D.edicion).replace(/(\d{4})\s*$/, '').trim();
       const yr = (D.edicion.match(/\d{4}/) || [''])[0];
@@ -5427,7 +5439,8 @@ function initScreen() {
     } else if (sl.k === 'ronda') {
       const r = D.rondas[sl.r];
       h = `<div class="v v-round enter"><div class="round-num">Ronda ${sl.r + 1}</div><div class="marquee"><h2 class="script">${esc(r.titulo)}</h2></div>
-           <div class="round-sub">${r.preguntas.length} preguntas</div></div>`;
+           <div class="round-sub">${r.preguntas.length} preguntas</div>
+           ${(r.reglas || []).length ? `<ul class="round-rules">${r.reglas.map((x, k) => `<li style="animation-delay:${1.2 + k * 0.45}s">${esc(x)}</li>`).join('')}</ul>` : ''}</div>`;
     } else if (isQ(sl)) {
       h = questionHTML(sl, st);
     } else if (sl.k === 'marcador') {
@@ -5460,7 +5473,7 @@ function initScreen() {
         ['Filmada íntegramente en el', ['Hospital Italiano']],
         ['Música', musica],
         ['En asociación con', ['Claude']],
-        ['Y un agradecimiento muy especial', ['al enchufe']],
+        ['Y un agradecimiento muy especial', ['A todos los que formaron parte de Bioingeniería']],
         ['', ['Gracias por otro año de equipo']],
         ['', ['Nos vemos en la tercera edición']],
       ];
@@ -5533,17 +5546,27 @@ function initScreen() {
   }
   function showQuestion(vq) { clearTimeout(qEntryT); clearTimeout(qFallbackT); clearTimeout(qNumT); clearTimeout(qNumFbT); qArmed = null; if (vq) vq.classList.remove('q-wait', 'q-wait-num'); }
   function enterQuestion(vq) { if (vq && vq.classList.contains('q-wait-num')) { vq.classList.remove('q-wait-num'); vq.classList.add('num-in'); } showQuestion(vq); setTimeout(() => aimQuestion(1000), 120); }
+  // Ronda con música propia (foto pixelada): el tema ya viene sonando, así que no hay que esperarlo. Número y después pregunta y foto, rápido.
+  const ENTRADA_FOTO = D.entradaFoto || { numero: 300, pregunta: 1200 };
+  function rondaConMusica(i) { const sl = SCRIPT[i] || {}; return sl.k === 'pregunta' && D.rondas[sl.r] && D.rondas[sl.r].musica ? D.rondas[sl.r].musica : null; }
   function startEntryTimer() {
-    if (!qArmed) return;
+    if (!qArmed || qArmed.dataset.rapida) return;
     clearTimeout(qFallbackT); clearTimeout(qEntryT); clearTimeout(qNumT); clearTimeout(qNumFbT);
     const vq = qArmed;
     qNumT = setTimeout(() => { if (qArmed === vq) enterNumber(vq); }, ENTRADA_NUM);
     qEntryT = setTimeout(() => { if (qArmed === vq) enterQuestion(vq); }, ENTRADA);
   }
-  function armQuestionEntry(vq) {
+  function armQuestionEntry(vq, slide) {
     showQuestion(null);
     if (ENTRADA <= 0) return;
     vq.classList.add('q-wait', 'q-wait-num'); qArmed = vq;
+    const rm = rondaConMusica(slide);
+    if (rm && music.current() === rm) {
+      vq.dataset.rapida = '1';
+      qNumT = setTimeout(() => { if (qArmed === vq) enterNumber(vq); }, ENTRADA_FOTO.numero);
+      qEntryT = setTimeout(() => { if (qArmed === vq) enterQuestion(vq); }, ENTRADA_FOTO.pregunta);
+      return;
+    }
     // si venía sonando algo de la pregunta anterior, primero se apaga: el respaldo espera ese tiempo de más
     const extra = cur && cur.slide >= 0 && isQ(SCRIPT[cur.slide] || {}) && music.current() ? (D.desvanecerMs == null ? 5000 : D.desvanecerMs) : 0;
     qNumFbT = setTimeout(() => { if (qArmed === vq) enterNumber(vq); }, ENTRADA_NUM + 1000 + extra);
@@ -5609,7 +5632,7 @@ function initScreen() {
         return `<div class="res ${w ? 'win' : ''} ${d === 0 ? 'exacto' : ''}"><span>${w ? '<i class="res-star">★</i>' : ''}${esc(P[r.p].nombre)}</span><span class="rd">${d === 0 ? '¡exacto!' : (dif > 0 ? '+' : '−') + fmtNum(Math.round(d * 100) / 100)}</span></div>`;
       }).join('');
     }
-    return awardsFor(q, res).map(a => `<div class="res win"><span>${esc(P[a.p].nombre)}</span><span class="rd">+${fmtPts(a.pts)}${q.tipo === 'pixel' ? ` <small>(nivel ${a.niv + 1})</small>` : ''}</span></div>`).join('');
+    return awardsFor(q, res).map(a => `<div class="res win"><span>${esc(P[a.p].nombre)}</span><span class="rd">+${fmtPts(a.pts)}${q.tipo === 'pixel' ? ` <small>(nivel ${a.niv + 1}${a.desc ? ', incompleta' : ''})</small>` : ''}</span></div>`).join('');
   }
 
   function winnerHTML(st) {
@@ -5628,7 +5651,7 @@ function initScreen() {
       const vq = $('#vq');
       if (!vq) return;
       STEPS.forEach(s => vq.classList.toggle('s-' + s, st.step === s));
-      if (changed && st.step === 'pregunta') armQuestionEntry(vq);
+      if (changed && st.step === 'pregunta') armQuestionEntry(vq, st.slide);
       if (st.step !== 'pregunta') showQuestion(vq);
       const tk = vq.querySelector('.ticket');
       if (tk) { const v = tk.querySelector('.ans-v') || tk; v.innerHTML = st.step === 'revelado' ? tk.dataset.ans : '?'; tk.classList.toggle('open', st.step === 'revelado'); }
@@ -5837,7 +5860,7 @@ function initControl() {
         S.acentos = { id: msg.vid, t: msg.t }; commit(true);
         if (msg.nueva != null) log(`🎯 Efecto marcado en ${mmssD(msg.nueva)} (${msg.t.length} en total)`, 'o');
       }
-      if (msg.type === 'golpe' && seq && seq.phase === 'apertura') golpeAuto('en el segundo justo del tema');
+      if (msg.type === 'golpe') golpeAuto('en el segundo justo del tema');
       if (msg.type === 'ritmo' && msg.bpm) {
         S.ritmo = { bpm: msg.bpm, fase: msg.fase, ajuste: (ritmoValido(S.ritmo) && S.ritmo.ajuste) || 0, id: msg.vid };
         store.set('game', S);
@@ -6562,7 +6585,7 @@ function initControl() {
     S.slide = i; S.overlay = null; S.sub = 0; S.manual = null; S.desde = null; S.calib = false; S.marcar = false; S.bucleCal = null; S.tema = null;
     asegurarModo();   // automático: la apertura avanza sola con aviso y freno · manual: nada avanza solo
     if (typeof seq !== 'undefined' && seq) seq.slideAt = Date.now();
-    S.autoGolpe = (typeof seq !== 'undefined' && seq && seq.phase === 'apertura' && SCRIPT[i].k === 'presentador' && GOLPE_TEMA != null) ? GOLPE_TEMA : null;
+    S.autoGolpe = (SCRIPT[i].k === 'presentador' && GOLPE_SEG != null) ? GOLPE_SEG : null;   // el golpe es siempre automático
     S.step = isQ(SCRIPT[i]) ? 'pregunta' : (SCRIPT[i].k === 'presentador' ? 'espera' : null);
     clearTimeout(revealT);
     if (SCRIPT[i].k === 'ganador') return revealWinner();
@@ -6776,6 +6799,7 @@ function initControl() {
       if (!marcado(sl)) { reveal(); return; }
       goSlide(nextIndex(S.slide, 1)); return;
     }
+    if (sl.k === 'presentador' && S.step !== 'golpe' && GOLPE_SEG != null) return;   // el golpe sale solo, coordinado con el tema: no hay toque
     if (sl.k === 'presentador' && S.step !== 'golpe') { clearTimeout(revealT); S.step = 'golpe'; commit(); return; }
     if (isQ(sl) && S.step === 'pregunta' && qOf(sl).tipo === 'pixel') {   // foto pixelada: Siguiente aclara un nivel hasta llegar al último
       const N = pixNiveles(qOf(sl)).length, i = +((S.pix || {})[sl.id] || 0);
@@ -6894,7 +6918,7 @@ function initControl() {
     }
     if (sl.k === 'ganador' && S.step === 'redoble') return '🥁 …';
     if (sl.k === 'ganador' && S.step === 'suspenso') return '💥 ¡Explosión! (al decir el nombre)';
-    if (sl.k === 'presentador' && S.step !== 'golpe') return '💥 ¡Golpe de entrada!';
+    if (sl.k === 'presentador' && S.step !== 'golpe') return GOLPE_SEG != null ? `💥 El golpe sale solo (${golpeTxt()})` : '💥 ¡Golpe de entrada!';
     if (sl.k === 'reglas' && (S.sub || 0) < rulesCards().length) return `📜 ${ROMAN[S.sub || 0] || (S.sub || 0) + 1} ▶`;
     if (sl.k === 'programa' && (S.sub || 0) < PROGRAMA.length) return `📣 Frase ${(S.sub || 0) + 1} de ${PROGRAMA.length} ▶`;
     if (sl.k === 'enjuego' && !(S.sub || 0)) return '🎁 Mostrar los premios (tapados) ▶';
@@ -6963,7 +6987,7 @@ function initControl() {
     else if (sl.k === 'presentador') {
       h = S.step === 'golpe'
         ? `<div class="now-title">🎤 ¡${esc(D.presentador.nombre)}!</div><p class="muted">Un compás de estrobo, el logo de la trivia en el segundo y después fiesta al ritmo del tema. Cuando quieras, seguís con los contendientes.</p>`
-        : `<div class="now-title">🎤 Tu entrada</div><p class="muted">Sala a oscuras${TRACKS.anfitrionVoz ? ', la voz de presentación y después tu tema' : ', suena tu tema'}, aparecen los textos y la luz late cada vez más rápido. Entrá y, cuando estés en tu lugar (idealmente en un golpe fuerte del tema), tocá <b>💥 ¡Golpe de entrada!</b>.${D.presentador.golpeAuto > 0 ? ` Si no lo tocás, sale solo a los ${Math.round(D.presentador.golpeAuto / 1000)} s.` : ''}</p>`;
+        : `<div class="now-title">🎤 Tu entrada</div><p class="muted">Sala a oscuras${TRACKS.anfitrionVoz ? ', la voz de presentación y después tu tema' : ', suena tu tema'}, aparecen los textos y la luz late cada vez más rápido. ${GOLPE_SEG != null ? `El <b>💥 golpe sale solo</b> ${golpeTxt()}, coordinado con la música: no hay que tocar nada. Entrá durante el apagón.` : 'Entrá y, cuando estés en tu lugar, tocá <b>💥 ¡Golpe de entrada!</b>.'}</p>`;
       if (S.step !== 'golpe' && TRACKS.anfitrionVoz && PRES_VOZ) h += S.tema === 'hold'
         ? `<button class="btn" id="tema-go" style="width:100%;margin:10px 0 4px;padding:18px 0;font-size:20px">🎵 Arrancar tu tema</button><p class="muted" style="font-size:12.5px">La tele está en negro y en silencio esperando este toque.</p>`
         : S.tema === 'go' ? '' : `<button class="btn ghost" id="tema-hold" style="width:100%;margin:10px 0 4px">✋ Que el tema espere mi toque</button><p class="muted" style="font-size:12.5px">Si no lo tocás, el tema arranca solo ${Math.round(VOZ_PAUSA() / 1000)} s después de la voz.</p>`;
@@ -6994,7 +7018,7 @@ function initControl() {
     }
     else if (sl.k === 'enjuego') h = `<div class="now-title">Lo que está en juego</div><p class="muted">Cada toque da vuelta un premio; al final, el ticket dorado. Se eligen en orden: el primero elige primero.</p><ol class="muted" style="padding-left:22px;margin:6px 0">${ENJ().map((r, i) => `<li style="${i < (S.sub || 0) ? 'color:#9ff0b9' : ''}">${esc(r.nombre || 'Premio ' + (i + 1))}${i < (S.sub || 0) ? ' ✓' : ''}</li>`).join('')}${D.ticketDorado ? `<li style="list-style:none;${(S.sub || 0) > ENJ().length ? 'color:#9ff0b9' : ''}">🎫 El ticket dorado${(D.ticketDorado.beneficios || []).length ? ': ' + esc(D.ticketDorado.beneficios.join(' + ')) : ''}</li>` : ''}</ol>`;
     else if (sl.k === 'reglas') h = `<div class="now-title">${esc(D.reglasTitulo || 'Cómo se juega')}</div><p class="muted">Cada toque da vuelta una tarjeta (I, II, III…), así explicás un punto por vez.</p><ol class="muted" style="padding-left:22px;margin:6px 0">${rulesList().map((r, i) => `<li style="${i < (S.sub || 0) ? 'color:#9ff0b9' : ''}">${esc(r)}${i < (S.sub || 0) ? ' ✓' : ''}</li>`).join('')}</ol>`;
-    else if (sl.k === 'ronda') { const r = D.rondas[sl.r]; h = `<div class="now-title">Ronda ${sl.r + 1}: ${esc(r.titulo)}</div><p class="muted">${r.preguntas.length} preguntas</p>`; }
+    else if (sl.k === 'ronda') { const r = D.rondas[sl.r]; h = `<div class="now-title">Ronda ${sl.r + 1}: ${esc(r.titulo)}</div><p class="muted">${r.preguntas.length} preguntas</p>${(r.reglas || []).length ? `<div class="note"><small>Reglas de la ronda (salen en la tele)</small>${r.reglas.map(x => '• ' + esc(x)).join('<br>')}</div>` : ''}`; }
     else if (isQ(sl)) {
       const q = qOf(sl);
       let txt = '';
@@ -7114,7 +7138,7 @@ function initControl() {
     renderMini();
     renderIndex();
     setNext(nextLabel());
-    $('#nav-next').disabled = S.step === 'redoble' || (!S.overlay && S.slide === SCRIPT.length - 1) || (isQ(sl) && !S.overlay && S.step === PASOS_Q[PASOS_Q.length - 1] && PASOS_Q.length > 1 && !marcado(sl));
+    $('#nav-next').disabled = S.step === 'redoble' || (sl.k === 'presentador' && S.step !== 'golpe' && GOLPE_SEG != null) || (!S.overlay && S.slide === SCRIPT.length - 1) || (isQ(sl) && !S.overlay && S.step === PASOS_Q[PASOS_Q.length - 1] && PASOS_Q.length > 1 && !marcado(sl));
     $('#nav-score').classList.toggle('on', S.overlay === 'marcador');
     $('#nav-score').style.opacity = spoilerZone() && !S.overlay ? .35 : 1;
   }
@@ -7150,18 +7174,19 @@ function initControl() {
     } else if (q.tipo === 'pixel') {
       // tocá a cada uno hasta que diga el nivel en que la sacó (cada toque sube un nivel; después del último, se desmarca)
       const N = pixNiveles(q).length, pp = pixPuntos(q);
-      $('#score-title').textContent = '¿Quién acertó y en qué nivel?';
-      box.innerHTML = `<p class="muted" style="font-size:13px;margin:0 0 8px">Un toque lo marca en el nivel que está en la tele; si te equivocaste, cada toque más sube un nivel y después del último se desmarca.</p><div class="players">${P.map((p, i) => { const on = (res.ok || []).includes(i), n = +((res.niv || {})[i] || 0);
-        return `<button class="pbtn ${on ? 'on' : ''}" data-p="${i}">${on ? '✓ ' : ''}${esc(p.nombre)}${on ? ` · N${n + 1} (+${fmtPts(pp[n])})` : ''}</button>`; }).join('')}<button class="pbtn ${res.nadie ? 'on' : ''}" data-nadie="1">${res.nadie ? '✓ ' : ''}Nadie</button></div>`;
+      const DESC = pixDescuento(sl);
+      $('#score-title').textContent = '¿Quién acertó?';
+      box.innerHTML = `<p class="muted" style="font-size:13px;margin:0 0 8px">Un toque lo marca con los puntos del nivel que está en la tele. Si la respuesta está incompleta (sin modelo, sin marca…), cada toque más le descuenta ${fmtPts(DESC)}; al llegar a 0 se desmarca.</p><div class="players">${P.map((p, i) => { const on = (res.ok || []).includes(i), n = +((res.niv || {})[i] || 0), d = +((res.desc || {})[i] || 0);
+        return `<button class="pbtn ${on ? 'on' : ''}" data-p="${i}">${on ? '✓ ' : ''}${esc(p.nombre)}${on ? ` · +${fmtPts(Math.max(0, pp[n] - d))}${d ? ` <small>(−${fmtPts(d)})</small>` : ''}` : ''}</button>`; }).join('')}<button class="pbtn ${res.nadie ? 'on' : ''}" data-nadie="1">${res.nadie ? '✓ ' : ''}Nadie</button></div>`;
       box.querySelectorAll('.pbtn').forEach(b => b.addEventListener('click', () => {
         const r = S.results[sl.id] = S.results[sl.id] || { ok: [] };
-        r.ok = r.ok || []; r.niv = r.niv || {};
-        if (b.dataset.nadie) { r.nadie = !r.nadie; if (r.nadie) { r.ok = []; r.niv = {}; } }
+        r.ok = r.ok || []; r.niv = r.niv || {}; r.desc = r.desc || {};
+        if (b.dataset.nadie) { r.nadie = !r.nadie; if (r.nadie) { r.ok = []; r.niv = {}; r.desc = {}; } }
         else {
           const i = +b.dataset.p;
-          if (!r.ok.includes(i)) { r.ok = [...r.ok, i].sort(); r.niv[i] = Math.min(N - 1, +((S.pix || {})[sl.id] || 0)); }   // se marca en el nivel que está en la tele
-          else if ((+r.niv[i] || 0) < N - 1) r.niv[i] = (+r.niv[i] || 0) + 1;
-          else { r.ok = r.ok.filter(x => x !== i); delete r.niv[i]; }
+          if (!r.ok.includes(i)) { r.ok = [...r.ok, i].sort(); r.niv[i] = Math.min(N - 1, +((S.pix || {})[sl.id] || 0)); delete r.desc[i]; }   // se marca con los puntos del nivel que está en la tele
+          else if (pp[+r.niv[i] || 0] - (+r.desc[i] || 0) - DESC > 0) r.desc[i] = (+r.desc[i] || 0) + DESC;   // respuesta incompleta: descuenta
+          else { r.ok = r.ok.filter(x => x !== i); delete r.niv[i]; delete r.desc[i]; }
           if (r.ok.length) r.nadie = false;
         }
         commit();
@@ -7329,11 +7354,17 @@ function initControl() {
     if (estaba) log('🎵 Arranca tu tema', 'o');
   }
   const GOLPE_TEMA = D.presentador && D.presentador.golpeTema != null ? D.presentador.golpeTema : null;
-  let golpeFallbackT = null;
+  let golpeFallbackT = null, golpeArmado = null;
+  // La tele dispara el golpe justo en su segundo (es la que sabe exacto dónde va el tema). El celu lo hace igual, un toque después,
+  // si el aviso de la tele no llega. No hay freno ni botón: está coordinado con la música.
+  function golpeRespaldo(a) {
+    if (SCRIPT[S.slide].k !== 'presentador' || S.step === 'golpe' || GOLPE_TEMA == null || !a || a.key !== 'anfitrion') return;
+    if (a.t >= GOLPE_TEMA - 3 && golpeArmado !== S.slide) { golpeArmado = S.slide; clearTimeout(golpeFallbackT); golpeFallbackT = setTimeout(() => golpeAuto('por tiempo'), Math.max(0, GOLPE_TEMA - a.t) * 1000 + 900); }
+  }
   function golpeAuto(origen) {
     clearTimeout(golpeFallbackT); clearInterval(seqTick); $('#seq-toast').hidden = true;
     if (SCRIPT[S.slide].k !== 'presentador' || S.step === 'golpe') return;
-    S.step = 'golpe'; S.autoGolpe = null; seq = null; commit();
+    S.step = 'golpe'; S.autoGolpe = null; seq = null; golpeArmado = null; commit();
     log(`💥 Golpe de entrada automático (${origen}). Desde acá seguís a mano`, 'o'); renderControl();
   }
   function startApertura() {
@@ -7362,13 +7393,10 @@ function initControl() {
         const left = Math.max(0, ((v.fin || b.d) - b.t) / VOZ_VEL()) + pausa;
         if (left <= aviso + pausa) { seq.temaSlide = S.slide; armAuto('🎵 Tu tema', left, () => temaArrancar(), { onHold: () => temaFrenar() }); }
       }
-      if (k === 'presentador' && S.step !== 'golpe' && GOLPE_TEMA != null && a && a.key === 'anfitrion' && a.t >= GOLPE_TEMA - aviso) {
-        // la tele dispara el golpe justo en su segundo (es la que sabe exacto dónde va el tema); el celu lo hace igual si no llega el aviso
-        armAuto('💥 Golpe de entrada', Math.max(1, GOLPE_TEMA - a.t), () => { golpeFallbackT = setTimeout(() => golpeAuto('por tiempo'), 700); },
-          { onHold: () => { if (S.autoGolpe != null) { S.autoGolpe = null; commit(); } }, resume: () => golpeAuto('tocaste Seguir') });
-      }
+      golpeRespaldo(a);
       return;
     }
+    golpeRespaldo(a);
     if (!seq || seq.pending || !PREVIA || !a || !a.d || a.key !== seq.pista) return;
     const step = (PREVIA.pasos || [])[seq.i];
     if (!step) return;

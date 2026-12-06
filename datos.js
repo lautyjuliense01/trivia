@@ -23,7 +23,7 @@ window.TRIVIA = {
     { chico: 'con datos extraídos de', grande: 'GLPI y Metabase' },
     { chico: 'basada en', grande: 'Datos reales' },
     { chico: 'protagonizada por personal del', grande: 'Hospital Italiano' },
-    { chico: 'y un agradecimiento muy especial', grande: 'A cada servicio\nque abrió un ticket' },   // \n = dónde corta el renglón
+    { chico: 'y un agradecimiento muy especial', grande: 'A cada persona\nque hizo una incidencia' },   // \n = dónde corta el renglón
     { chico: 'MMXXVI', grande: 'Segunda edición' },
   ],
   apertura: {
@@ -75,7 +75,8 @@ window.TRIVIA = {
     },
     // La cuenta regresiva ahora va después de la fanfarria y antes de tu entrada: termina en el 1 y arranca tu tema.
     cuenta: {
-      archivo: 'cuenta-regresiva.mp3', volumen: 0.72, silencioAntes: 2, desde: 8.9, hasta: 54.85,
+      archivo: '',   // sacada: sin cuenta regresiva ni «Damas y caballeros» (era 'cuenta-regresiva.mp3'). Aparecía solo al empezar a mano desde la previa
+      volumen: 0.72, silencioAntes: 2, desde: 8.9, hasta: 54.85,
       salto: [39.2, 46.96],   // corta justo antes del «10» y sigue desde el «5» (null = la cuenta entera)
       placas: [
         { en: 9.2,  texto: 'Damas y caballeros' },
@@ -125,7 +126,7 @@ window.TRIVIA = {
      A pantalla completa, sin controles; cuando termina sigue sola.
      inicio / fin: segundos para recortarlo (fin sirve para cortar antes de la pantalla final de YouTube) · volumen: 0 a 1 */
   corto: { local: true, archivo: '', id: '', nombre: 'La historia de Bioingeniería', inicio: 0, fin: null, volumen: 1,
-           presenta: { estudio: 'Bioingeniería Animation Studios', texto: 'presenta' }, negroDespues: 10,
+           presenta: { estudio: 'Bioingeniería Animation Studios', texto: 'presenta' }, negroAntes: 3, negroDespues: 10,   // negroAntes: segundos en negro antes del cartel de la productora
            // advertencias antes del video, una por pantalla (\n = otro párrafo en la misma pantalla; seg: cuánto queda, si querés fijarlo)
            advertencias: [
              'Esta historia está basada en hechos reales.',
@@ -168,7 +169,8 @@ window.TRIVIA = {
     montana:      { archivo: 'montana.mp3', volumen: 1, nombre: 'In the Hall of the Mountain King (Grieg)', bucle: [9.57, 45.253], fundido: 0.15 },
                   // ronda de fotos: arranca desde el principio y repite el tramo 9,57 → 45,25 (mismo tema y nivel, la vuelta no se nota)
     datos:        { id: 'aBE9EQ7gXKI', nombre: 'Spanish Flea' },
-    anfitrionVoz: { id: 'q9C_euAFpW8', archivo: 'voz-presentacion.mp3', nombre: 'Voz: Ladies and gentlemen', inicio: 0, duracion: 21, fin: 19, velocidad: 0.9, pausa: 5 },
+    // sacada (no se usa en ningún momento): era la voz «Ladies and gentlemen». Para volver, sacale las dos barras.
+    // anfitrionVoz: { id: 'q9C_euAFpW8', archivo: 'voz-presentacion.mp3', nombre: 'Voz: Ladies and gentlemen', inicio: 0, duracion: 21, fin: 19, velocidad: 0.9, pausa: 5 },
                   // archivo: el mp3 subido al repositorio (velocidad exacta, sin YouTube). Si no lo encuentra, usa el video (id). tono: 'grave' = más lenta y más grave
                   // velocidad: 0.9 = 10 % más lenta (los textos atados a voz: siguen en el segundo del video) · pausa: segundos en negro y en silencio entre la voz y el tema
                   // fin: en el segundo 19 del video termina la voz (los últimos 2 s son silencio)
@@ -441,7 +443,7 @@ window.TRIVIA = {
       { texto: 'Y viene a encontrar al que más sabe de Bioingeniería', tema: 40.5, dura: 8.5 },
       { texto: 'Con ustedes', tema: 51 },
     ],
-    // Golpe de entrada automático: segundo del tema en que cae (con la apertura en automático). null = siempre a mano.
+    // Golpe de entrada: siempre automático, en este segundo del tema (en automático y a mano; no hay botón). null = a mano.
     golpeTema: 56.95,
     reflectoresAntes: 0.5,
     reflectoresDerecha: 5,
@@ -519,10 +521,10 @@ window.TRIVIA = {
   // icono: 'marcador', 'pizarra', 'estrella', 'diana', 'ticket', 'corona', 'reloj', 'silencio', 'celular', 'salida', 'sonido', 'rondas', 'regalo'
   reglasTitulo: 'Cómo se juega',   // el título de esta parte (va más allá de las reglas: rondas, puntaje, desempate)
   reglas: [
-    // El I lo arma la app sola ("El juego consta de tres rondas y 18 preguntas."). Estos son II, III y IV.
-    { icono: 'pizarra',  texto: 'En la pizarra solo se escribe la respuesta de la pregunta en curso.' },
-    { icono: 'estrella', texto: 'Cada acierto otorga 100 puntos; en aproximación, 150 al más próximo y 200 a la respuesta exacta.' },
-    { icono: 'ticket',   texto: 'Todo empate se resuelve con una pregunta de aproximación.' },
+    // El I lo arma la app sola con las rondas y preguntas que se juegan ("El juego consta de tres rondas y 19 preguntas.").
+    // Los puntajes y las reglas de cada ronda van en su presentación (rondas → reglas).
+    { icono: 'pizarra', texto: 'En la pizarra solo se puede escribir la respuesta de la pregunta en curso.' },
+    { icono: 'ticket',  texto: 'En caso de finalizar con empate en cualquier puesto, se resuelve con una pregunta de aproximación.' },
   ],
 
   /* ---------- Rondas y preguntas ----------
@@ -542,6 +544,12 @@ window.TRIVIA = {
       musica: 'montana',               // suena toda la ronda, sin cortarse entre fotos (ver musica.montana)
       niveles: [10, 18, 24],           // cuadraditos a lo ancho en cada nivel: 10 muy pixelada · 24 se adivina la forma
       puntosNivel: [300, 200, 100],    // lo que vale acertar en cada nivel
+      descuento: 50,                   // respuesta incompleta: cada toque de más en el celu le descuenta esto
+      reglas: [                        // salen en la presentación de la ronda
+        'La foto se aclara por niveles: acertar vale 300, 200 o 100 puntos según el nivel.',
+        'Se pide familia, marca y modelo. Si falta algún dato, se descuentan puntos.',
+        'El que se anima escribe y da vuelta la pizarra. Si se equivoca, queda afuera de esa foto.',
+      ],
       preguntas: [
         { imagen: 'fotos/foto1.jpg', texto: '¿Qué equipo es?', respuesta: 'Monitor multiparamétrico Feas' },
         { imagen: 'fotos/foto2.jpg', texto: '¿Qué equipo es?', respuesta: 'Tensiómetro de pared' },
@@ -554,6 +562,7 @@ window.TRIVIA = {
     {
       titulo: 'Opción múltiple',
       tipo: 'opciones',
+      reglas: ['Cada acierto suma 100 puntos.'],
       preguntas: [
         { texto: '¿Quién fue la persona que más tickets realizó a Bioingeniería en 2026?',
           opciones: ['⚠️ A completar', 'Opción 2', 'Opción 3', 'Opción 4'], correctas: [0],
@@ -580,6 +589,11 @@ window.TRIVIA = {
     {
       titulo: 'Aproximación',
       tipo: 'aprox',
+      reglas: [
+        'La respuesta más cercana suma 150 puntos, ya sea por arriba o por abajo.',
+        'La respuesta exacta suma 200 puntos.',
+        'Si dos quedan igual de cerca, suman los dos.',
+      ],
       preguntas: [
         { texto: '¿Cuántos incidentes fueron realizados a Bioingeniería en el año 2026, contando todas las sedes?', respuesta: 0,
           nota: '⚠️ Falta el dato de 2026 (exportar de Metabase).' },
