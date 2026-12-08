@@ -142,7 +142,9 @@ window.TRIVIA = {
   /* Volúmenes: los mp3 están emparejados por sonoridad medida (todos a −15 LUFS con su "volumen"); los de YouTube no se pueden
      medir desde acá: se emparejan de oído en el celu (🎚️ Calibraciones). El volumen general va en dB: 70 = −9 dB, 100 = 0 dB. */
   musica: {
-    previa:       { id: '',            nombre: 'A definir: música de previa' },       // mientras esperan, pantalla en negro
+    previa:       { lista: ['0S_fTDauV34', 'sWMk8dwljFU', 'wuJIqmha2Hk'], nombre: 'Música de espera' },
+                  // mientras llegan y se acomodan: los tres temas suenan uno tras otro y vuelven a empezar, hasta que toques
+                  //   «Comenzar previa automática» (ahí entra Hold the Line con la secuencia de luces). Para agregar, sumá IDs a la lista.
     cine:         { id: '6h2qMHjHGvo', nombre: 'Apertura de cine (Dolby Atmos)', inicio: 0, repetir: false, credito: false },   // completa (1:04), entra con la intro de estudio
     intro:        { id: 'zQdK6HLN2qI', nombre: 'Universal Pictures (100 años)' },
     presentacion: { id: '7EhnvUTkBZM', archivo: 'presentacion.mp3', volumen: 0.93, nombre: 'The Good, the Bad and the Ugly', inicio: 26.3, bucle: [67.65, 131.642], fundido: 0.15 },
@@ -495,7 +497,7 @@ window.TRIVIA = {
   /* Título que presenta a los participantes: corte seco de tu tema, segundos a oscuras (corte) y entra la música western */
   presentamos: { titulo: 'Presentamos a los participantes' },
   tituloShow: false,   // la pantalla del título del show antes de presentar (ahora el logo ya queda de fondo después de tu golpe)
-  fundidos: { intro: 2500, presentamos: 5000, enjuego: 4000 },   // intro: la pantalla se apaga 2,5 s antes de las palabras de cine y el telón
+  fundidos: { intro: 2500, presentamos: 5000, enjuego: 4000, espera: 3000 },   // espera: la música de espera se apaga en 3 s al comenzar la previa   // intro: la pantalla se apaga 2,5 s antes de las palabras de cine y el telón
   //   // ms en que baja la música al entrar a esa parte, antes de que arranque la nueva
 
   /* ---------- Presentación del programa ----------

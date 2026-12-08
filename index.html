@@ -1406,7 +1406,7 @@ body{background:
 <script>
 (() => {
 'use strict';
-const VERSION = 'v90 · 07/12 22:10';
+const VERSION = 'v91 · 07/12 22:20';
 const D = window.TRIVIA;
 D.rondas = (D.rondas || []).filter(r => r && r.activa !== false && (r.preguntas || []).length);   // activa: false = la ronda no se juega
 const VOLUME = 70;   // nivel normal del show; de 70 a 100 queda para ajuste fino
@@ -4217,8 +4217,9 @@ function createDirector(music, fx) {
       } else if (after && TRACKS[after]) music.play(after);
     } else {
       if (fx && lastMoment === 'redoble') fx.stop(150);
-      const fd = FUNDIDOS[m] && lastMoment !== m ? FUNDIDOS[m] : 0;   // ej.: antes de presentar a los participantes, tu tema baja en 5 s
-      key ? music.play(key, { ...(st.desde && st.desde.k === key ? { from: st.desde.t } : {}), xfade: desdeQ ? XF : fd }) : music.stop(desdeQ ? XF : (fd || 900));
+      const fd = FUNDIDOS[m] && lastMoment !== m ? FUNDIDOS[m] : 0;
+      const fdEsp = lastKey === 'previa' && key && key !== 'previa' && TRACKS.previa && TRACKS.previa.lista ? (FUNDIDOS.espera || 3000) : 0;   // música de espera → Hold the Line: se va apagando, no corta   // ej.: antes de presentar a los participantes, tu tema baja en 5 s
+      key ? music.play(key, { ...(st.desde && st.desde.k === key ? { from: st.desde.t } : {}), xfade: desdeQ ? XF : (fd || fdEsp) }) : music.stop(desdeQ ? XF : (fd || 900));
     }
     lastKey = key; lastMoment = m;
   }
@@ -6928,7 +6929,7 @@ function initControl() {
         ${pl.falta.length ? `<p class="warn-big">⚠️ Empate sin pregunta de desempate: ${pl.falta.map(g => posTxt(g) + ' (' + g.players.map(i => esc(P[i].nombre)).join(', ') + ')').join('; ')}. Lo definen entre ellos (o agregá preguntas en datos.js).</p>` : ''}`; }
     else if (sl.k === 'gracias') h = `<div class="now-title">🙏 Tus palabras de cierre</div><p class="muted">Suena ${esc(TRACKS.gracias ? TRACKS.gracias.name : 'la música de cierre')} más bajo para que hables encima. En la tele: el logo, "Gracias" y el equipo. Cuando termines, tocá Siguiente para los créditos.</p>`;
     else if (sl.k === 'cierre') h = `<div class="now-title">Créditos finales</div><p class="muted">Créditos que suben como en el cine, con la música de cierre y luz ambiente.</p>`;
-    else if (sl.k === 'previa') h = `${CORTO && CORTO.local && cortoTele === false ? '<p class="warn-big">⚠️ Falta elegir el video del corto en la tele (botón 🎞️ en su pantalla de inicio).</p>' : ''}<div class="now-title">Previa</div><p class="muted">No adelanta nada del show. Elegí cómo se ve la tele:</p>
+    else if (sl.k === 'previa') h = `${CORTO && CORTO.local && cortoTele === false ? '<p class="warn-big">⚠️ Falta elegir el video del corto en la tele (botón 🎞️ en su pantalla de inicio).</p>' : ''}<div class="now-title">Previa</div>${TRACKS.previa && TRACKS.previa.lista ? `<p class="muted">🎶 Mientras llegan suena la música de espera (${TRACKS.previa.lista.length} temas, uno tras otro, en rueda). Cuando estén todos, tocá <b>Comenzar previa automática</b>: entra ${esc((TRACKS.pista0 || {}).name || 'la previa')}.</p>` : ''}<p class="muted">No adelanta nada del show. Elegí cómo se ve la tele:</p>
       <div class="players">${[['apagado', '⬛ Tele apagada'], ['hipnotico', '🌀 Hipnótica'], ['polvo', '✨ Polvo de luz']].map(([v, t]) => `<button class="pbtn ${(S.previaModo || 'apagado') === v ? 'on' : ''}" data-pm="${v}">${t}</button>`).join('')}</div>
       ${D.previa ? (seq ? `<p class="muted" style="margin-top:10px">▶ Previa en marcha · próximo: <b>${esc(seqDescribe((D.previa.pasos || [])[seq.i] || { aviso: 'nada más' }))}</b></p><button class="btn ghost small" id="seq-abort">✋ Frenar la secuencia</button>`
         : `<button class="btn" id="seq-start" style="width:100%;margin-top:10px;font-size:17px">${pruebaPrevia() ? `▶ Comenzar previa · 🧪 desde ${mmss(PRUEBA_DESDE)}` : '▶ Comenzar previa automática'}</button><p class="muted" style="margin-top:6px">${esc((D.previa.resumen) || '')}</p>
