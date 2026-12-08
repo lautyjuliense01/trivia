@@ -491,7 +491,7 @@ window.TRIVIA = {
      ms: cuánto dura · luz: false para que el techo no destelle */
   muletilla: { ms: 3600, luz: true },
   /* Cierre: foto del equipo (subila al repositorio) */
-  gracias: { foto: '', titulo: 'Gracias', texto: 'por otro año de equipo' },
+  gracias: { foto: '', titulo: 'Gracias', texto: 'por otro año increíble' },
 
   ticketDorado: {},   // el diseño del ticket (sin beneficios ni número)
 
@@ -602,6 +602,8 @@ window.TRIVIA = {
       preguntas: [
         { texto: '¿Cuántos incidentes fueron realizados a Bioingeniería en el año 2026, contando todas las sedes?', respuesta: 2117,
           nota: 'Hasta el 04/12. No cuenta los realizados por integrantes de Bioingeniería.' },
+        { texto: '¿Cuántas versiones del programa de la trivia fueron realizadas?', respuesta: 'version',
+          nota: 'Sale sola del número de versión de la app (se actualiza con cada versión nueva).' },
         { texto: '¿Cuántos MP se realizaron en el año 2026 según lo cargado en GLPI, contando todas las sedes?', respuesta: 462 },
         { texto: '¿Cuál es el récord de más MP realizados en un mismo mes este año, contando todas las sedes?', respuesta: 43,
           nota: 'Fue en septiembre.' },
@@ -609,8 +611,6 @@ window.TRIVIA = {
         { texto: '¿Cuántas personas distintas hicieron un incidente a Bioingeniería en 2026?', respuesta: 310 },
         { texto: '¿Cuántos equipos requieren mantenimiento preventivo según la planificación?', respuesta: 573,
           nota: 'De 1755 equipos activos, casi uno de cada tres.' },
-        { texto: '¿Cuántas marcas distintas de equipos tenemos activas?', respuesta: 302,
-          nota: 'Más de 300 marcas para 1755 equipos.' },
         { texto: '¿Cuántos meses de experiencia en el hospital suma el equipo de Bioingeniería, contando los meses de PPS?', respuesta: 176 },
         { texto: '¿Qué porcentaje del equipamiento que atendemos corresponde a la Red de Salud del Hospital?', respuesta: 28, unidad: '%' },
           // unidad: se agrega a la respuesta en la tele (28%).
@@ -628,6 +628,7 @@ window.TRIVIA = {
        con 5 jugadores puede haber 2 empates de entrada, más los que vuelvan a empatar).
      Los que no hacen falta se saltean solos. */
   desempates: [
-    // ⚠️ A elegir entre las de aproximación. Sin desempates, un empate en el 1° comparte el premio.
+    { texto: '¿Cuántas marcas distintas de equipos tenemos activas?', respuesta: 302,
+      nota: 'Más de 300 marcas para 1755 equipos.' },
   ],
 };

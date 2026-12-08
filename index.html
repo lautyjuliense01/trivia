@@ -1244,7 +1244,7 @@ body{background:
   <div id="stage"></div>
   <div id="fotos-show"></div>
   <div id="overlay" hidden></div>
-  <div class="status-chip"><span class="dot" id="scr-dot"></span><span id="scr-status">Conectando…</span> · <span class="ver"></span></div>
+  <div class="status-chip"><span class="dot" id="scr-dot"></span><span id="scr-status">Conectando…</span></div>
   <div class="yt-wrap" id="yt-wrap"><div class="yt-label" id="scr-yt-label">Música: —</div><div id="yt-screen"></div><div id="yt-fx"></div></div>
   <div class="yt-toast" id="yt-toast" hidden></div>
   <button class="btn" id="scr-sound" hidden style="position:fixed;top:18px;right:18px;z-index:9;font-size:20px;padding:14px 22px">🔊 Activar sonido</button>
@@ -1425,9 +1425,12 @@ body{background:
 <script>
 (() => {
 'use strict';
-const VERSION = 'v95 · 07/12 23:20';
+const VERSION = 'v97 · 07/12 23:55';
 const D = window.TRIVIA;
 D.rondas = (D.rondas || []).filter(r => r && r.activa !== false && (r.preguntas || []).length);   // activa: false = la ronda no se juega
+// respuesta: 'version' en datos.js = cuántas versiones del programa se hicieron (sale solo de VERSION: v97 → 97)
+D.rondas.forEach(r => (r.preguntas || []).forEach(q => { if (q.respuesta === 'version') q.respuesta = parseInt(VERSION.replace(/\D+/, ''), 10); }));
+(D.desempates || []).forEach(q => { if (q && q.respuesta === 'version') q.respuesta = parseInt(VERSION.replace(/\D+/, ''), 10); });
 const VOLUME = 70;   // nivel normal del show; de 70 a 100 queda para ajuste fino
 const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
 const ST_API = 'https://api.smartthings.com/v1';
@@ -4802,6 +4805,15 @@ function initScreen() {
     beams.setup('top4'); beams.clearPools(); beams.level(apagados ? 0 : 1);
     beams.aimPoint(innerWidth * (1 + m / ancho), innerHeight * 0.85, { ms: 420, max: 58 });
   }
+  /* Vigilante del golpe de entrada: corre siempre, aparte de los textos (si esos se cortaban, el golpe no salía) */
+  setInterval(() => {
+    if (ESPEJO || !cur || (SCRIPT[cur.slide] || {}).k !== 'presentador' || cur.step === 'golpe') return;
+    const gT = cur.autoGolpe != null ? cur.autoGolpe : (D.presentador && D.presentador.golpeTema);
+    const mS = music.status(), vh = stage.querySelector('.v-host');
+    if (gT == null || !vh || vh.classList.contains('golpe-pre') || !mS || mS.key !== 'anfitrion' || !(mS.t >= gT)) return;
+    hostGolpe(vh); if (link) link.send({ type: 'golpe' });
+    log('💥 Golpe de entrada en el segundo ' + mS.t.toFixed(2) + ' del tema', 'o');
+  }, 80);
   function hostGolpe(vh) {
     document.body.classList.remove('apagon');   // se enciende todo con el golpe
     beamsDerecha(); beams.level(1);
@@ -5572,7 +5584,7 @@ function initScreen() {
       const G = D.gracias || {};
       h = `<div class="v v-gracias enter">${showLogoHTML('', 'static mini')}
         <div class="gr-t">${esc(G.titulo || 'Gracias')}</div>
-        <div class="gr-s">${esc(G.texto || 'por otro año de equipo')}</div>
+        <div class="gr-s">${esc(G.texto || 'por otro año increíble')}</div>
         ${G.foto ? `<div class="gr-foto"><img src="${esc(G.foto)}" alt=""></div>` : `<div class="gr-team">${P.map((p, i) => `<div class="gr-p" style="animation-delay:${1.6 + i * 0.35}s"><div class="gr-n">${esc(p.nombre)}</div></div>`).join('<i class="gr-sep">◆</i>')}</div>`}
         <div class="cf-dust on">${Array.from({ length: 30 }, () => `<i style="left:${(Math.random() * 100).toFixed(1)}%;animation-delay:${(Math.random() * 8).toFixed(2)}s;animation-duration:${(7 + Math.random() * 6).toFixed(2)}s"></i>`).join('')}</div></div>`;
     } else if (sl.k === 'cierre') {
@@ -5587,7 +5599,7 @@ function initScreen() {
         ['Música', musica],
         ['En asociación con', ['Claude']],
         ['Y un agradecimiento muy especial', ['A todos los que formaron parte de Bioingeniería']],
-        ['', ['Gracias por otro año de equipo']],
+        ['', ['Gracias por otro año increíble']],
         ['', ['Nos vemos en la tercera edición']],
       ];
       h = `<div class="cierre"><div class="roll" id="roll" style="animation-duration:${(D.cierre && D.cierre.segundos) || 45}s;animation-play-state:paused">
@@ -5715,7 +5727,7 @@ function initScreen() {
       body = `<div class="q-text">${esc(q.texto)}</div><div><div class="ticket show ans" data-ans="${q.tipo === 'aprox' ? fmtNum(q.respuesta) + esc(q.unidad || '') : esc(q.respuesta)}"><span class="ans-eye">Respuesta</span><span class="ans-v">?</span></div></div>`;
     }
     return `<div class="v v-q enter stage-pulse ${hasOpts ? 'has-opts' : ''}" id="vq">
-      <div class="q-head"><div class="q-num">${num}</div></div><div class="q-round">${esc(title)}${sl.k !== 'desempate' ? `<span class="q-pts"><i>◆</i>${q.tipo === 'pixel' ? 'hasta ' : ''}${fmtPts(ptsOf(q))} puntos${q.tipo === 'aprox' ? ` · ${fmtPts(exactoOf(q))} si es exacta` : ''}</span>` : ''}</div>${juegan}
+      <div class="q-head"><div class="q-num">${num}</div></div><div class="q-round">${esc(title)}</div>${juegan}
       ${body}
 
       <div class="hint q-hint h-ten">Últimos segundos</div>
@@ -5771,7 +5783,7 @@ function initScreen() {
       const pc = vq.querySelector('#pix');
       if (pc) { const q = qOf(sl), N = pixNiveles(q), i = Math.min(N.length - 1, +((st.pix || {})[sl.id] || 0)), pp = pixPuntos(q), fin = st.step === 'revelado';
         pixShow(pc, q.imagen, fin ? 0 : N[i], !changed);
-        const nv = vq.querySelector('#pix-niv'); if (nv) nv.innerHTML = fin ? '' : `Nivel <b>${i + 1}</b> de ${N.length} · vale <b>${fmtPts(pp[i])}</b>`; }
+        const nv = vq.querySelector('#pix-niv'); if (nv) nv.innerHTML = fin ? '' : `Nivel <b>${i + 1}</b> de ${N.length}`; }
       $('#q-results').innerHTML = resultsHTML(sl, st);
       if (st.step === 'revelado' && (changed || cur.step !== 'revelado')) {
         confetti();
@@ -7030,7 +7042,7 @@ function initControl() {
     }
     if (sl.k === 'ganador' && S.step === 'redoble') return '🥁 …';
     if (sl.k === 'ganador' && S.step === 'suspenso') return '💥 ¡Explosión! (al decir el nombre)';
-    if (sl.k === 'presentador' && S.step !== 'golpe') return GOLPE_SEG != null ? `💥 El golpe sale solo (${golpeTxt()})` : '💥 ¡Golpe de entrada!';
+    if (sl.k === 'presentador' && S.step !== 'golpe') return GOLPE_SEG != null ? (golpeFalta != null && lastMus && lastMus.key === 'anfitrion' ? `💥 Golpe en ${Math.ceil(golpeFalta)} s` : `💥 El golpe sale solo (${golpeTxt()})`) : '💥 ¡Golpe de entrada!';
     if (sl.k === 'reglas' && (S.sub || 0) < rulesCards().length) return `📜 ${ROMAN[S.sub || 0] || (S.sub || 0) + 1} ▶`;
     if (sl.k === 'programa' && (S.sub || 0) < PROGRAMA.length) return `📣 Frase ${(S.sub || 0) + 1} de ${PROGRAMA.length} ▶`;
     if (sl.k === 'enjuego' && !(S.sub || 0)) return '🎁 Mostrar los premios (tapados) ▶';
@@ -7493,12 +7505,15 @@ function initControl() {
     if (estaba) log('🎵 Arranca tu tema', 'o');
   }
   const GOLPE_TEMA = D.presentador && D.presentador.golpeTema != null ? D.presentador.golpeTema : null;
-  let golpeFallbackT = null, golpeArmado = null;
+  let golpeFallbackT = null, golpeArmado = null, golpeFalta = null;
   // La tele dispara el golpe justo en su segundo (es la que sabe exacto dónde va el tema). El celu lo hace igual, un toque después,
   // si el aviso de la tele no llega. No hay freno ni botón: está coordinado con la música.
   function golpeRespaldo(a) {
-    if (SCRIPT[S.slide].k !== 'presentador' || S.step === 'golpe' || GOLPE_TEMA == null || !a || a.key !== 'anfitrion') return;
-    if (a.t >= GOLPE_TEMA - 3 && golpeArmado !== S.slide) { golpeArmado = S.slide; clearTimeout(golpeFallbackT); golpeFallbackT = setTimeout(() => golpeAuto('por tiempo'), Math.max(0, GOLPE_TEMA - a.t) * 1000 + 900); }
+    if (SCRIPT[S.slide].k !== 'presentador' || S.step === 'golpe') { if (golpeFalta != null) { clearTimeout(golpeFallbackT); golpeFalta = null; } return; }   // fuera de la entrada: nada pendiente
+    if (GOLPE_TEMA == null || !a || a.key !== 'anfitrion') return;
+    golpeFalta = Math.max(0, GOLPE_TEMA - a.t); $('#nav-next').textContent = nextLabel();   // cuenta regresiva en el botón
+    // el celu lo hace igual, un toque después, si el aviso de la tele no llega (se vuelve a preparar con cada dato del tema)
+    if (a.t >= GOLPE_TEMA - 3) { clearTimeout(golpeFallbackT); golpeFallbackT = setTimeout(() => golpeAuto('por tiempo, no llegó el aviso de la tele'), golpeFalta * 1000 + 900); }
   }
   function golpeAuto(origen) {
     clearTimeout(golpeFallbackT); clearInterval(seqTick); $('#seq-toast').hidden = true;
