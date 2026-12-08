@@ -1422,7 +1422,7 @@ body{background:
 <script>
 (() => {
 'use strict';
-const VERSION = 'v93 · 07/12 23:30';
+const VERSION = 'v94 · 07/12 23:05';
 const D = window.TRIVIA;
 D.rondas = (D.rondas || []).filter(r => r && r.activa !== false && (r.preguntas || []).length);   // activa: false = la ronda no se juega
 const VOLUME = 70;   // nivel normal del show; de 70 a 100 queda para ajuste fino
@@ -4464,15 +4464,18 @@ function initScreen() {
   function fotosTick() {
     const a = music.status();
     if (!a || a.key !== 'fotos' || !(a.d > 0) || !fotosURLs.length) return;
-    const ini = (TRACKS.fotos.start || 0), fin = (FCFG.fin != null ? +FCFG.fin : a.d) - COLLAGE, n = fotosURLs.length;
+    // desde: segundo en que entran las fotos (antes, la canción suena sola) · hasta: segundo del collage, que queda hasta el final
+    const ini = FCFG.desde != null ? +FCFG.desde : (TRACKS.fotos.start || 0), fin = FCFG.hasta != null ? +FCFG.hasta : a.d - COLLAGE, n = fotosURLs.length;
     const seg = Math.max(2.5, (fin - ini) / n), i = Math.max(0, Math.min(n - 1, Math.floor((a.t - ini) / seg)));
+    $('#fotos-show').classList.toggle('on', a.t >= ini - 1.2);
+    if (a.t < ini - 1.2) { if (polas.length) polaLimpiar(); return; }
     if (a.t < ini + seg * (polas.length - 1) - 1 || (enCollage && a.t < fin)) polaLimpiar();   // la canción volvió atrás: se arma de nuevo
     while (polas.length <= i && !enCollage) polaPoner(polas.length);
     if (!enCollage && a.t >= fin && polas.length === n) polaCollage();
   }
   function fotosShow(on) {
     if (on === fotosOn) return; fotosOn = on;
-    $('#fotos-show').classList.toggle('on', on);
+    if (!on) $('#fotos-show').classList.remove('on');   // al prender, aparece recién cuando la canción llega a «desde»
     clearInterval(fotosT);
     if (on) { polaLimpiar(); fotosT = setInterval(fotosTick, 200); }
     else setTimeout(() => { if (!fotosOn) polaLimpiar(); }, 1800);
