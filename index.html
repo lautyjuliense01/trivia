@@ -1310,6 +1310,9 @@ body{background:
 .deco-logo .dl-sheen::after{content:'';position:absolute;top:-20%;bottom:-20%;width:16%;left:-30%;transform:skewX(-22deg);background:linear-gradient(90deg,transparent,rgba(255,240,200,.45),transparent);animation:dlBrillo 9s ease-in-out 2s infinite}
 @keyframes dlBrillo{0%{left:-30%}18%,100%{left:125%}}
 .deco-logo.mini{width:min(40vw,560px)}
+.deco-logo.gr-logo{width:min(27vw,400px);margin-bottom:clamp(22px,4.5vh,52px)}   /* en el cierre: chico, el protagonista es el Gracias */
+.v-gracias:has(.gr-logo) .gr-team{margin-top:clamp(22px,4.5vh,52px)}
+
 .deco-logo.host{width:min(70vw,1000px)}
 .intro-title .deco-logo,.tit-in .deco-logo{width:min(72vw,1050px)}
 </style>
@@ -1523,7 +1526,7 @@ body{background:
 <script>
 (() => {
 'use strict';
-const VERSION = 'v104 · 08/12 10:20';
+const VERSION = 'v106 · 08/12 10:15';
 const D = window.TRIVIA;
 D.rondas = (D.rondas || []).filter(r => r && r.activa !== false && (r.preguntas || []).length);   // activa: false = la ronda no se juega
 // respuesta: 'version' en datos.js = cuántas versiones del programa se hicieron (sale solo de VERSION: v97 → 97)
@@ -3810,8 +3813,8 @@ function rulesList() { return rulesCards().map(r => (r.titulo ? r.titulo + ': ' 
 /* Logo del show (marco de ticket dorado). El artículo inicial ("El", "La"…) va chico arriba */
 const PREMIO = D.premio || 'el ticket dorado';
 const deTitulo = () => /^el\s/i.test(D.titulo) ? 'del ' + D.titulo.replace(/^el\s+/i, '') : 'de ' + D.titulo;
-function showLogoHTML(arriba, cls = '') {
-  if (ESTILO !== 'moderno' && D.logo !== 'viejo') return decoLogoHTML(arriba, cls);   // datos.js → logo: 'viejo' = el marco anterior
+function showLogoHTML(arriba, cls = '', viejo = false) {
+  if (!viejo && ESTILO !== 'moderno' && D.logo !== 'viejo') return decoLogoHTML(arriba, cls);   // datos.js → logo: 'viejo' = el marco anterior
   if (ESTILO === 'moderno') {   // mismo logo que la fanfarria (TV moderna)
     const w = D.titulo.trim().split(/\s+/), art = /^(el|la|los|las)$/i.test(w[0]) && w.length > 1 ? w.shift() : '';
     return `<div class="mod-logo ${cls}">${arriba ? `<div class="ml-top">${esc(arriba)}</div>` : ''}${art ? `<div class="ml-art">${esc(art.toUpperCase())}</div>` : ''}
@@ -5729,7 +5732,7 @@ function initScreen() {
         <div class="pz-gift">${avIconHTML('regalo')}</div></div>`;
     } else if (sl.k === 'gracias') {
       const G = D.gracias || {};
-      h = `<div class="v v-gracias enter">${showLogoHTML('', 'static mini')}
+      h = `<div class="v v-gracias enter">${showLogoHTML('', 'static mini gr-logo')}
         <div class="gr-t">${esc(G.titulo || 'Gracias')}</div>
         <div class="gr-s">${esc(G.texto || 'por otro año increíble')}</div>
         ${G.foto ? `<div class="gr-foto"><img src="${esc(G.foto)}" alt=""></div>` : `<div class="gr-team">${P.map((p, i) => `<div class="gr-p" style="animation-delay:${1.6 + i * 0.35}s"><div class="gr-n">${esc(p.nombre)}</div></div>`).join('<i class="gr-sep">◆</i>')}</div>`}
