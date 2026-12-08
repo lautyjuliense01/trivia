@@ -1526,7 +1526,7 @@ body{background:
 <script>
 (() => {
 'use strict';
-const VERSION = 'v107 · 08/12 15:50';
+const VERSION = 'v108 · 08/12 20:15';
 const D = window.TRIVIA;
 D.rondas = (D.rondas || []).filter(r => r && r.activa !== false && (r.preguntas || []).length);   // activa: false = la ronda no se juega
 // respuesta: 'version' en datos.js = cuántas versiones del programa se hicieron (sale solo de VERSION: v97 → 97)
@@ -1762,7 +1762,7 @@ function createMusic(containerId, tracks, onLabel, onMutedBlock, onEnded, conApo
     if (e.target && player && e.target !== player) return;   // el reproductor de apoyo del bucle no manda
     if (e.data === S().ENDED && current) {
       if (tracks[current].loop === false) { const k = current; current = null; onLabel && onLabel('Música: —'); if (onEnded) { try { onEnded(k); } catch {} } }
-      else if (tracks[current].lista) listaNext(current);
+      else if (tracks[current].lista) { if (!(tracks[current].fin && (tracks[current].li || 0) === tracks[current].lista.length - 1)) listaNext(current); }   // fin: ya viene Hold the Line, no vuelve a empezar la rueda
       else { player.seekTo(tracks[current].start || 0, true); player.playVideo(); }
     }
     if (e.data === S().PLAYING && current && tracks[current].lista) tracks[current].saltos = 0;
@@ -1842,7 +1842,7 @@ function createMusic(containerId, tracks, onLabel, onMutedBlock, onEnded, conApo
     if (fileBufs[key]) return Promise.resolve(fileBufs[key]);
     const ctx = audioCtx();
     if (!ctx) return Promise.reject(new Error('sin audio'));
-    let pr; pr = fileBufs[key] = fetch(tracks[key].archivo).then(r => { if (!r.ok) throw new Error('no lo encuentro (' + r.status + ')'); return r.arrayBuffer(); })
+    fileBufs[key] = fetch(tracks[key].archivo).then(r => { if (!r.ok) throw new Error('no lo encuentro (' + r.status + ')'); return r.arrayBuffer(); })
       .then(ab => new Promise((res, rej) => ctx.decodeAudioData(ab, res, rej)))
       .then(b => {
         // recorte: al llegar a recorte[0] salta a recorte[1] (con un fundido corto); los segundos del tema quedan contados ya recortado
@@ -1870,26 +1870,12 @@ function createMusic(containerId, tracks, onLabel, onMutedBlock, onEnded, conApo
             for (let i = 0; i < n; i++) { const k = (i + 1) / n, g1 = Math.cos(k * Math.PI / 2), g2 = Math.sin(k * Math.PI / 2); d[B - n + i] = d[B - n + i] * g1 + d[A - n + i] * g2; }
           }
         }
-        if (fileBufs[key] === pr) fileBufs[key] = b;   // si mientras tanto se liberó (ya no hace falta), no lo guarda
-        return b;
+        return (fileBufs[key] = b);
       })
-      .catch(e => { if (fileBufs[key] === pr) delete fileBufs[key]; log(`No pude cargar ${tracks[key].archivo}: ${e.message || e}. Uso YouTube.`, 'e'); throw e; });
+      .catch(e => { delete fileBufs[key]; log(`No pude cargar ${tracks[key].archivo}: ${e.message || e}. Uso YouTube.`, 'e'); throw e; });
     return fileBufs[key];
   }
-  /* v107: antes se decodificaban TODOS los mp3 al abrir la tele (cientos de MB de audio en memoria). En el celu eso hacía que el
-     navegador recargara la página en un momento pesado (el golpe de entrada) y todo volvía a empezar. Ahora solo quedan en memoria
-     el tema que suena y los de las próximas pantallas; el resto se libera y se vuelve a cargar cuando se acerca. */
-  let prefQ = Promise.resolve(), prefSet = '';
-  function prefetch(keys) {
-    const want = new Set(keys.filter(fileTrack));
-    if (current && fileTrack(current)) want.add(current);
-    if (F) want.add(F.key);
-    const sig = [...want].sort().join(',');
-    if (sig === prefSet) return;
-    prefSet = sig;
-    Object.keys(fileBufs).forEach(k => { if (!want.has(k)) delete fileBufs[k]; });
-    [...want].forEach(k => { prefQ = prefQ.then(() => (want.has(k) && prefSet === sig ? loadBuf(k) : null)).catch(() => {}); });   // de a uno: sin picos de memoria
-  }
+  setTimeout(() => Object.keys(tracks).forEach(k => { if (fileTrack(k)) loadBuf(k).catch(() => {}); }), 1500);
   function fPos() {
     if (!F) return null;
     if (F.paused) return F.pausedPos;
@@ -2172,7 +2158,7 @@ function createMusic(containerId, tracks, onLabel, onMutedBlock, onEnded, conApo
   function ramp(to, ms) { if (F) { musicVol = to; fFade(lv(), Math.max(300, ms)); return; } if (!ready) return; rampOn = true; musicVol = to; fadeTo(lv(), Math.max(300, ms)).then(() => { rampOn = false; }); }
   function cancelRamp() { if (!rampOn) return; clearInterval(fadeTimer); rampOn = false; }
   function setLevel(now) { if (F) { fFade(lv(), now ? 30 : 300); return; } if (!ready || !current) return; try { if (needsFadeIn) return; if (now) { clearInterval(fadeTimer); player.setVolume(lv()); } else fadeTo(lv(), 300); } catch {} }
-  return { play, stop, boost, cue, prefetch, enableSound, status, setLevel, ramp, cancelRamp, duck, pos, release, relock, seek, toggle, rate, setPartner, setLoopCfg, lend, raw: () => player, isLent: () => !!lentTo, looping: () => (F ? F.loop : loopOn), isReady: () => ready, current: () => current };
+  return { play, stop, boost, cue, enableSound, status, setLevel, ramp, cancelRamp, duck, pos, release, relock, seek, toggle, rate, setPartner, setLoopCfg, lend, raw: () => player, isLent: () => !!lentTo, looping: () => (F ? F.loop : loopOn), isReady: () => ready, current: () => current };
 }
 
 
@@ -4752,13 +4738,6 @@ function initScreen() {
     }, 30);
     cineHits.push(tick);
   }
-  // pasada la apertura, el video del corto se descarga de la memoria (si se vuelve atrás, se carga de nuevo)
-  function cortoMemoria(k) {
-    if (!cortoV || cortoOn) return;
-    const cerca = ['previa', 'avisos', 'cine', 'corto', 'cuentaReg'].includes(k), src = CORTO.local ? cortoURL : CORTO.archivo;
-    if (!cerca && cortoV.getAttribute('src')) { try { cortoV.removeAttribute('src'); cortoV.load(); } catch {} }
-    else if (cerca && src && !cortoV.getAttribute('src')) cortoV.src = src;
-  }
   function cortoStart(slide) {
     if (!CORTO) return;
     cortoOn = true; cortoSt = Date.now(); cortoSlide = slide;
@@ -4907,11 +4886,10 @@ function initScreen() {
       let idx = -1;
       tx.forEach((e, i) => { if (passed(e, now, fxS, mS)) idx = i; });
       if (!temaOn && mS && mS.key === 'anfitrion' && mS.t > 0) { temaOn = true; beams.level(.65); preBeat(vh); }
-      const gT = cur.autoGolpe != null ? cur.autoGolpe : (D.presentador && D.presentador.golpeTema);
+      const gT = D.presentador && D.presentador.golpeTema;   // segundo del golpe en el tema: solo para el apagón y los reflectores (el golpe lo das vos)
       const apA = D.presentador.apagonAntes != null ? D.presentador.apagonAntes : 3;   // después de "Con ustedes": todo a oscuras para que entres en la oscuridad (y el humo)
       if (!apagon && apA > 0 && gT != null && mS && mS.key === 'anfitrion' && mS.t >= gT - apA) { apagon = true; document.body.classList.add('apagon'); beams.level(0); }
       if (!aDerecha && gT != null && mS && mS.key === 'anfitrion' && mS.t >= gT - (D.presentador.reflectoresAntes != null ? D.presentador.reflectoresAntes : 0.5)) { aDerecha = true; beamsDerecha(apagon); }
-      if (gT != null && mS && mS.key === 'anfitrion' && mS.t >= gT) { hostGolpe(vh); if (link) link.send({ type: 'golpe' }); return; }   // el golpe sale siempre solo, en su segundo del tema
       if (idx !== active && idx >= 0) {
         if (active >= 0 && !fadedOut) { els[active].classList.remove('on'); els[active].classList.add('off'); }
         els[idx].classList.remove('off'); void els[idx].offsetWidth; els[idx].classList.add('on');
@@ -4974,15 +4952,6 @@ function initScreen() {
     beams.setup('top4'); beams.clearPools(); beams.level(apagados ? 0 : 1);
     beams.aimPoint(innerWidth * (1 + m / ancho), innerHeight * 0.85, { ms: 420, max: 58 });
   }
-  /* Vigilante del golpe de entrada: corre siempre, aparte de los textos (si esos se cortaban, el golpe no salía) */
-  setInterval(() => {
-    if (ESPEJO || !cur || (SCRIPT[cur.slide] || {}).k !== 'presentador' || cur.step === 'golpe') return;
-    const gT = cur.autoGolpe != null ? cur.autoGolpe : (D.presentador && D.presentador.golpeTema);
-    const mS = music.status(), vh = stage.querySelector('.v-host');
-    if (gT == null || !vh || vh.classList.contains('golpe-pre') || !mS || mS.key !== 'anfitrion' || !(mS.t >= gT)) return;
-    hostGolpe(vh); if (link) link.send({ type: 'golpe' });
-    log('💥 Golpe de entrada en el segundo ' + mS.t.toFixed(2) + ' del tema', 'o');
-  }, 80);
   function hostGolpe(vh) {
     document.body.classList.remove('apagon');   // se enciende todo con el golpe
     beamsDerecha(); beams.level(1);
@@ -5353,6 +5322,7 @@ function initScreen() {
         if (!window.__verAviso || Date.now() - window.__verAviso > 20000) { window.__verAviso = Date.now(); link.send({ type: 'log', text: `⚠️ La tele tiene ${VERSION} y el celu ${msg.ver || '?'}: recargá las dos páginas (en la tele, Ctrl+Shift+R) para que coincidan`, kind: 'e' }); }
         if (msg.sid && msg.sid !== sid) return;   // no muestra ni hace sonar una parte equivocada
       }
+      if (curRev != null && msg.state.rev < curRev && curRev - msg.state.rev < 120000) return;   // un estado anterior que llegó tarde (por el otro servidor): se ignora
       if (msg.state.rev !== curRev) { curRev = msg.state.rev; const pc = $('#previa-code'); if (pc) pc.hidden = true; renderNegro(msg.state); }
     }
   }, (st, text) => {
@@ -5413,22 +5383,6 @@ function initScreen() {
       setTimeout(() => { capa.style.transition = `opacity ${sale}ms ease-out`; capa.style.opacity = '0'; setTimeout(() => capa.remove(), sale + 100); }, 250);
     }, XF + 150);
   }
-  // temas que pueden sonar en esta pantalla y en las dos siguientes (con todos sus pasos): esos quedan cargados, el resto se libera
-  function musicaProxima(st) {
-    const ks = new Set(), add = k => { if (k && TRACKS[k]) { ks.add(k); const d = TRACKS[k].despues; if (d && TRACKS[d]) ks.add(d); } };
-    const tryAdd = x => { try { add(musicKeyOf(x)); } catch {} };
-    tryAdd(st);
-    if (st.manual) add(st.manual);
-    const sl0 = SCRIPT[st.slide] || {};
-    if (sl0.k === 'previa') Object.keys(TRACKS).filter(k => /^pista\d/.test(k)).forEach(add);
-    for (let i = st.slide; i < Math.min(SCRIPT.length, st.slide + 3); i++) {
-      for (const step of [null, 'pregunta', 'tension', 'revelado', 'golpe', 'suspenso', 'redoble']) tryAdd({ slide: i, step, overlay: null, results: st.results || {} });
-      if ((SCRIPT[i] || {}).k === 'enjuego') tryAdd({ slide: i, step: null, sub: 99 });
-      if (isQ(SCRIPT[i] || {})) { add('respuesta'); add((D.momentos || {}).revelado); }
-    }
-    if (st.overlay === 'marcador' || SCRIPT.slice(st.slide, st.slide + 3).some(x => isQ(x) || x.k === 'ronda')) tryAdd({ slide: st.slide, overlay: 'marcador' });
-    return [...ks];
-  }
   function render(st) {
     if (st.step === 'redoble' && revLocal === st.slide) st = { ...st, step: 'revelado' };   // ya se reveló acá en el segundo justo: no vuelve atrás
     if (st.slide !== revLocal) revLocal = null;
@@ -5468,9 +5422,8 @@ function initScreen() {
       if (st.ajusteMsg.d > 0) FX('ajuste', () => boomGrave(0.4));
     } else if (st.ajusteMsg) lastAjuste = st.ajusteMsg.id;
     choreo(st, sl, changed);
+    if (TRACKS.previa) TRACKS.previa.fin = !!st.esperaFin;   // el celu armó el paso a la previa: la rueda no vuelve a empezar
     direct(st);
-    music.prefetch(musicaProxima(st));
-    cortoMemoria(sl.k);
     cur = JSON.parse(JSON.stringify(st));
     // Pregunta con tema en bucle: al dar la orden se espera el segundo de la respuesta y se revela acá mismo, justo en el golpe
     const bk = bucleKeyOf(st);
@@ -6176,7 +6129,6 @@ function initControl() {
         S.acentos = { id: msg.vid, t: msg.t }; commit(true);
         if (msg.nueva != null) log(`🎯 Efecto marcado en ${mmssD(msg.nueva)} (${msg.t.length} en total)`, 'o');
       }
-      if (msg.type === 'golpe') golpeAuto('en el segundo justo del tema');
       if (msg.type === 'ritmo' && msg.bpm) {
         S.ritmo = { bpm: msg.bpm, fase: msg.fase, ajuste: (ritmoValido(S.ritmo) && S.ritmo.ajuste) || 0, id: msg.vid };
         store.set('game', S);
@@ -6901,7 +6853,7 @@ function initControl() {
     S.slide = i; S.overlay = null; S.sub = 0; S.manual = null; S.desde = null; S.calib = false; S.marcar = false; S.bucleCal = null; S.tema = null;
     asegurarModo();   // automático: la apertura avanza sola con aviso y freno · manual: nada avanza solo
     if (typeof seq !== 'undefined' && seq) seq.slideAt = Date.now();
-    S.autoGolpe = (SCRIPT[i].k === 'presentador' && GOLPE_SEG != null) ? GOLPE_SEG : null;   // el golpe es siempre automático
+    S.autoGolpe = null;   // el golpe de entrada lo das vos con el botón
     S.step = isQ(SCRIPT[i]) ? 'pregunta' : (SCRIPT[i].k === 'presentador' ? 'espera' : null);
     clearTimeout(revealT);
     if (SCRIPT[i].k === 'ganador') return revealWinner();
@@ -7115,8 +7067,11 @@ function initControl() {
       if (!marcado(sl)) { reveal(); return; }
       goSlide(nextIndex(S.slide, 1)); return;
     }
-    if (sl.k === 'presentador' && S.step !== 'golpe' && GOLPE_SEG != null) return;   // el golpe sale solo, coordinado con el tema: no hay toque
-    if (sl.k === 'presentador' && S.step !== 'golpe') { clearTimeout(revealT); S.step = 'golpe'; commit(); return; }
+    if (sl.k === 'presentador' && S.step !== 'golpe') {   // 💥 el golpe de entrada lo das vos, cuando estás en tu lugar
+      clearTimeout(revealT); cancelarPaso(); if (seq && seq.phase === 'apertura') seq = null;
+      S.step = 'golpe'; S.autoGolpe = null; commit();
+      log('💥 Golpe de entrada. Desde acá seguís a mano', 'o'); renderControl(); return;
+    }
     if (isQ(sl) && S.step === 'pregunta' && qOf(sl).tipo === 'pixel') {   // foto pixelada: Siguiente aclara un nivel hasta llegar al último
       const N = pixNiveles(qOf(sl)).length, i = +((S.pix || {})[sl.id] || 0);
       if (i < N - 1) { S.pix = { ...(S.pix || {}) }; S.pix[sl.id] = i + 1; commit(); return; }
@@ -7234,7 +7189,7 @@ function initControl() {
     }
     if (sl.k === 'ganador' && S.step === 'redoble') return '🥁 …';
     if (sl.k === 'ganador' && S.step === 'suspenso') return '💥 ¡Explosión! (al decir el nombre)';
-    if (sl.k === 'presentador' && S.step !== 'golpe') return GOLPE_SEG != null ? (golpeFalta != null ? `💥 Golpe en ${Math.ceil(golpeFalta)} s` : `💥 El golpe sale solo (${golpeTxt()})`) : '💥 ¡Golpe de entrada!';
+    if (sl.k === 'presentador' && S.step !== 'golpe') return '💥 ¡Golpe de entrada!';
     if (sl.k === 'reglas' && (S.sub || 0) < rulesCards().length) return `📜 ${ROMAN[S.sub || 0] || (S.sub || 0) + 1} ▶`;
     if (sl.k === 'programa' && (S.sub || 0) < PROGRAMA.length) return `📣 Frase ${(S.sub || 0) + 1} de ${PROGRAMA.length} ▶`;
     if (sl.k === 'enjuego' && !(S.sub || 0)) return '🎁 Mostrar los premios (tapados) ▶';
@@ -7303,7 +7258,7 @@ function initControl() {
     else if (sl.k === 'presentador') {
       h = S.step === 'golpe'
         ? `<div class="now-title">🎤 ¡${esc(D.presentador.nombre)}!</div><p class="muted">Un compás de estrobo, el logo de la trivia en el segundo y después fiesta al ritmo del tema. Cuando quieras, seguís con los contendientes.</p>`
-        : `<div class="now-title">🎤 Tu entrada</div><p class="muted">Sala a oscuras${TRACKS.anfitrionVoz ? ', la voz de presentación y después tu tema' : ', suena tu tema'}, aparecen los textos y la luz late cada vez más rápido. ${GOLPE_SEG != null ? `El <b>💥 golpe sale solo</b> ${golpeTxt()}, coordinado con la música: no hay que tocar nada. Entrá durante el apagón.` : 'Entrá y, cuando estés en tu lugar, tocá <b>💥 ¡Golpe de entrada!</b>.'}</p>`;
+        : `<div class="now-title">🎤 Tu entrada</div><p class="muted">Sala a oscuras${TRACKS.anfitrionVoz ? ', la voz de presentación y después tu tema' : ', suena tu tema'}, aparecen los textos y la luz late cada vez más rápido. Entrá y, cuando estés en tu lugar (idealmente en un golpe fuerte del tema${GOLPE_SEG != null ? `, ${golpeTxt()}` : ''}), tocá <b>💥 ¡Golpe de entrada!</b>. No sale solo: lo das vos.</p>`;
       if (S.step !== 'golpe' && TRACKS.anfitrionVoz && PRES_VOZ) h += S.tema === 'hold'
         ? `<button class="btn" id="tema-go" style="width:100%;margin:10px 0 4px;padding:18px 0;font-size:20px">🎵 Arrancar tu tema</button><p class="muted" style="font-size:12.5px">La tele está en negro y en silencio esperando este toque.</p>`
         : S.tema === 'go' ? '' : `<button class="btn ghost" id="tema-hold" style="width:100%;margin:10px 0 4px">✋ Que el tema espere mi toque</button><p class="muted" style="font-size:12.5px">Si no lo tocás, el tema arranca solo ${Math.round(VOZ_PAUSA() / 1000)} s después de la voz.</p>`;
@@ -7455,7 +7410,7 @@ function initControl() {
     renderMini();
     renderIndex();
     setNext(nextLabel());
-    $('#nav-next').disabled = S.step === 'redoble' || (sl.k === 'presentador' && S.step !== 'golpe' && GOLPE_SEG != null) || (!S.overlay && S.slide === SCRIPT.length - 1) || (isQ(sl) && !S.overlay && S.step === PASOS_Q[PASOS_Q.length - 1] && PASOS_Q.length > 1 && !marcado(sl));
+    $('#nav-next').disabled = S.step === 'redoble' || (!S.overlay && S.slide === SCRIPT.length - 1) || (isQ(sl) && !S.overlay && S.step === PASOS_Q[PASOS_Q.length - 1] && PASOS_Q.length > 1 && !marcado(sl));
     $('#nav-score').classList.toggle('on', S.overlay === 'marcador');
     $('#nav-score').style.opacity = spoilerZone() && !S.overlay ? .35 : 1;
   }
@@ -7577,7 +7532,7 @@ function initControl() {
   }
   function startEspera() {
     if (!TRACKS.previa) return startPrevia();
-    esperaVol(); cancelarPaso(); S.manual = 'previa'; S.desde = null; commit();
+    esperaVol(); cancelarPaso(); S.manual = 'previa'; S.desde = null; S.esperaFin = false; S.polvoYa = false; commit();
     seq = S.auto !== false ? { phase: 'espera', pending: false } : null;
     log('🎶 Música de espera', 'o'); renderControl();
   }
@@ -7586,8 +7541,8 @@ function initControl() {
     cancelarPaso();
     const ini = PREVIA.inicio || {};
     if (ini.volumen != null && !S.volListo) { S.vol = ini.volumen; $('#set-vol').value = S.vol; $('#set-vol-v').textContent = S.vol; if (link) link.send({ type: 'vol', v: S.vol }); }
-    delete S.volListo;
-    if (ini.pantalla) S.previaModo = ini.pantalla;
+    delete S.volListo; S.esperaFin = false;
+    if (ini.pantalla && !(S.previaModo === 'polvo' && ini.pantalla === 'apagado')) S.previaModo = ini.pantalla;   // las estrellas de la espera siguen hasta la hipnótica
     if (ini.pista) S.manual = ini.pista;
     const desde = pruebaPrevia() && ini.pista ? PRUEBA_DESDE : 0;
     S.desde = desde ? { k: ini.pista, t: desde } : null;
@@ -7615,7 +7570,7 @@ function initControl() {
   }
   function ponerModo(auto) {
     S.auto = auto;
-    if (auto) { asegurarModo(); autoKey = null; if (SCRIPT[S.slide].k === 'presentador' && S.step !== 'golpe' && GOLPE_TEMA != null) S.autoGolpe = GOLPE_TEMA; log('🤖 Automático: cada paso sale solo, con aviso y freno', 'o'); }
+    if (auto) { asegurarModo(); autoKey = null; log('🤖 Automático: cada paso sale solo, con aviso y freno', 'o'); }
     else { abortSeq('', true); S.autoGolpe = null; clearTimeout(autoT); log('✋ Manual: nada avanza solo, tocá Siguiente', 'o'); }
     commit();
   }
@@ -7691,38 +7646,11 @@ function initControl() {
     if (estaba) log('🎵 Arranca tu tema', 'o');
   }
   const GOLPE_TEMA = D.presentador && D.presentador.golpeTema != null ? D.presentador.golpeTema : null;
-  let golpeFallbackT = null, golpeArmado = null, golpeFalta = null;
-  // La tele dispara el golpe justo en su segundo (es la que sabe exacto dónde va el tema). El celu lo hace igual, un toque después,
-  // si el aviso de la tele no llega. No hay freno ni botón: está coordinado con la música.
-  // Reloj del tema en el celu: se ancla con cada dato que manda la tele y sigue andando solo si deja de llegar o se queda clavado
-  // (pasa en el ensayo en algunos celus: el audio de la tele no avanza su reloj). Así el golpe sale siempre, aun sin la tele.
-  let gReloj = { slide: null, t0: 0, lastT: -1, lastAt: 0 };
-  function golpeRespaldo() { golpeReloj(); }
-  function golpeReloj() {
-    if (SCRIPT[S.slide].k !== 'presentador' || S.step === 'golpe' || GOLPE_TEMA == null) { if (gReloj.slide != null) { gReloj.slide = null; golpeFalta = null; } return; }
-    const now = Date.now(), a = lastMus && lastMus.key === 'anfitrion' ? lastMus : null;
-    if (gReloj.slide !== S.slide) gReloj = { slide: S.slide, t0: now, lastT: -1, lastAt: now };   // el tema arranca al entrar a esta pantalla
-    if (a && a.t !== gReloj.lastT) {   // dato nuevo de la tele: si avanza, manda ella
-      if (a.t > gReloj.lastT || a.t < 1) gReloj.t0 = now - a.t * 1000;
-      gReloj.lastT = a.t; gReloj.lastAt = now;
-    }
-    const t = (now - gReloj.t0) / 1000;
-    const f = Math.max(0, GOLPE_TEMA - t);
-    if (golpeFalta == null || Math.ceil(f) !== Math.ceil(golpeFalta)) { golpeFalta = f; $('#nav-next').textContent = nextLabel(); } else golpeFalta = f;
-    // la tele lo dispara justo en su segundo; el celu, un toque después si no llegó el aviso
-    if (t >= GOLPE_TEMA + 1.2) golpeAuto(now - gReloj.lastAt < 2500 ? 'por tiempo, no llegó el aviso de la tele' : 'con el reloj del celu: la tele no informaba el segundo del tema');
-  }
-  setInterval(golpeReloj, 250);
-  function golpeAuto(origen) {
-    clearTimeout(golpeFallbackT); clearInterval(seqTick); $('#seq-toast').hidden = true;
-    if (SCRIPT[S.slide].k !== 'presentador' || S.step === 'golpe') return;
-    S.step = 'golpe'; S.autoGolpe = null; seq = null; golpeArmado = null; commit();
-    log(`💥 Golpe de entrada automático (${origen}). Desde acá seguís a mano`, 'o'); renderControl();
-  }
+  let golpeFallbackT = null;
+  const golpeRespaldo = () => {};   // v108: el golpe ya no sale solo (lo das vos con el botón)
   function startApertura() {
     S.auto = true; seq = { phase: 'apertura', pending: false };
-    if (SCRIPT[S.slide].k === 'presentador' && GOLPE_TEMA != null && S.step !== 'golpe') { S.autoGolpe = GOLPE_TEMA; commit(); }
-    log('🤖 Automático hasta el golpe de entrada', 'o'); renderControl();
+    log('🤖 Automático hasta tu entrada (el golpe lo das vos)', 'o'); renderControl();
   }
   $('#seq-undo').addEventListener('click', () => {
     const enVoz = SCRIPT[S.slide].k === 'presentador' && S.step !== 'golpe' && !S.tema && !temaSuena();
@@ -7749,11 +7677,22 @@ function initControl() {
       return;
     }
     golpeRespaldo(a);
+    // música de espera: al pasar al segundo tema, estrellas en la tele (quedan hasta que la previa pase a la hipnótica)
+    if (SCRIPT[S.slide].k === 'previa' && S.manual === 'previa' && a && a.key === 'previa' && a.li >= 1 && !S.polvoYa) {
+      S.polvoYa = true;
+      if ((S.previaModo || 'apagado') === 'apagado') { S.previaModo = 'polvo'; log('✨ Segundo tema de la espera: estrellas en la tele', 'o'); }
+      commit(); renderControl();
+    }
     if (seq && !seq.pending && seq.phase === 'espera' && SCRIPT[S.slide].k === 'previa' && a && a.d > 0) {
-      const aviso = (PREVIA && PREVIA.avisoSeg) || 8;
-      // espera: cuando suena el último tema de la rueda y está por terminar → la canción con fotos (frenado: la rueda sigue)
-      if (seq.phase === 'espera' && a.key === 'previa' && (a.li == null || a.li === a.n - 1) && a.t >= a.d - 1.5 - aviso)
-        armAuto('🎸 ' + ((TRACKS.pista0 || {}).name || 'Previa'), Math.max(1, a.d - 1.5 - a.t), () => startPrevia());
+      const aviso = (PREVIA && PREVIA.avisoSeg) || 8, fd = (FUNDIDOS.espera || 3000) / 1000 + 1;
+      // espera: cuando el último tema de la rueda está por terminar → Hold the Line. Arranca unos segundos antes del final, mientras
+      // la espera se apaga, y la rueda ya no vuelve al primer tema (frenado: la rueda sigue sonando)
+      if (a.key === 'previa' && (a.li == null || a.li === a.n - 1) && a.t >= a.d - fd - aviso) {
+        S.esperaFin = true; commit();
+        log('🎶 Último tema de la espera: después viene ' + ((TRACKS.pista0 || {}).name || 'la previa'), 'o');
+        armAuto('🎸 ' + ((TRACKS.pista0 || {}).name || 'Previa'), Math.max(1, a.d - fd - a.t), () => startPrevia(),
+          { onHold: () => { S.esperaFin = false; commit(); log('⏸ Frenado: la música de espera sigue en rueda', 'o'); } });
+      }
       return;
     }
     if (!seq || seq.pending || !PREVIA || !a || !a.d || a.key !== seq.pista) return;

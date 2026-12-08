@@ -564,11 +564,11 @@ window.TRIVIA = {
       ],
       preguntas: [
         { imagen: 'fotos/foto1.jpg', texto: '¿Qué equipo es?', respuesta: 'Monitor multiparamétrico Feas' },
-        { imagen: 'fotos/foto2.jpg', texto: '¿Qué equipo es?', respuesta: 'Tensiómetro de pared' },
-        { imagen: 'fotos/foto3.jpg', texto: '¿Qué equipo es?', respuesta: 'Cialítica ALM' },
+        { imagen: 'fotos/foto2.jpg', texto: '¿Qué equipo es?', respuesta: 'Incubadora Medix PC305' },
+        { imagen: 'fotos/foto3.jpg', texto: '¿Qué equipo es?', respuesta: 'Centrífuga Presvac DCS-16RTV' },
         { imagen: 'fotos/foto4.jpg', texto: '¿Qué equipo es?', respuesta: 'Cama eléctrica Stryker SV-2' },
         { imagen: 'fotos/foto5.jpg', texto: '¿Qué equipo es?', respuesta: 'Holter Eccosur HT103' },
-        { imagen: 'fotos/foto6.jpg', texto: '¿Qué equipo es?', respuesta: 'Incubadora Medix PC305' },
+        { imagen: 'fotos/foto6.jpg', texto: '¿Qué equipo es?', respuesta: 'Monitor Mindray ePM 12' },
       ],
     },
     {
