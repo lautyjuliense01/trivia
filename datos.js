@@ -143,7 +143,7 @@ window.TRIVIA = {
   /* Volúmenes: los mp3 están emparejados por sonoridad medida (todos a −15 LUFS con su "volumen"); los de YouTube no se pueden
      medir desde acá: se emparejan de oído en el celu (🎚️ Calibraciones). El volumen general va en dB: 70 = −9 dB, 100 = 0 dB. */
   musica: {
-    previa:       { lista: ['sWMk8dwljFU', 'wuJIqmha2Hk'], nombre: 'Música de espera', credito: false },
+    previa:       { lista: ['hXXeQhipizg', '1UjLFMg18cY', '2Vv5pkwpFzk'], nombre: 'Música de espera', credito: false },
                   // mientras llegan: los temas suenan uno tras otro, en rueda. No arranca sola: se lanza desde el celu (🎶 Música de espera).
     fotos:        { archivo: 'cancion-fotos.mp3', id: '0S_fTDauV34', volumen: 0.54, repetir: false, nombre: "You'll Be in My Heart (fotos)", credito: false },
                   // después de los créditos finales, entera y sin cortes: lo último del show. Suena desde el mp3 del repositorio (si no lo encuentra, desde YouTube).
