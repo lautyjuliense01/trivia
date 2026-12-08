@@ -1526,7 +1526,7 @@ body{background:
 <script>
 (() => {
 'use strict';
-const VERSION = 'v106 · 08/12 10:15';
+const VERSION = 'v107 · 08/12 15:50';
 const D = window.TRIVIA;
 D.rondas = (D.rondas || []).filter(r => r && r.activa !== false && (r.preguntas || []).length);   // activa: false = la ronda no se juega
 // respuesta: 'version' en datos.js = cuántas versiones del programa se hicieron (sale solo de VERSION: v97 → 97)
@@ -1842,7 +1842,7 @@ function createMusic(containerId, tracks, onLabel, onMutedBlock, onEnded, conApo
     if (fileBufs[key]) return Promise.resolve(fileBufs[key]);
     const ctx = audioCtx();
     if (!ctx) return Promise.reject(new Error('sin audio'));
-    fileBufs[key] = fetch(tracks[key].archivo).then(r => { if (!r.ok) throw new Error('no lo encuentro (' + r.status + ')'); return r.arrayBuffer(); })
+    let pr; pr = fileBufs[key] = fetch(tracks[key].archivo).then(r => { if (!r.ok) throw new Error('no lo encuentro (' + r.status + ')'); return r.arrayBuffer(); })
       .then(ab => new Promise((res, rej) => ctx.decodeAudioData(ab, res, rej)))
       .then(b => {
         // recorte: al llegar a recorte[0] salta a recorte[1] (con un fundido corto); los segundos del tema quedan contados ya recortado
@@ -1870,12 +1870,26 @@ function createMusic(containerId, tracks, onLabel, onMutedBlock, onEnded, conApo
             for (let i = 0; i < n; i++) { const k = (i + 1) / n, g1 = Math.cos(k * Math.PI / 2), g2 = Math.sin(k * Math.PI / 2); d[B - n + i] = d[B - n + i] * g1 + d[A - n + i] * g2; }
           }
         }
-        return (fileBufs[key] = b);
+        if (fileBufs[key] === pr) fileBufs[key] = b;   // si mientras tanto se liberó (ya no hace falta), no lo guarda
+        return b;
       })
-      .catch(e => { delete fileBufs[key]; log(`No pude cargar ${tracks[key].archivo}: ${e.message || e}. Uso YouTube.`, 'e'); throw e; });
+      .catch(e => { if (fileBufs[key] === pr) delete fileBufs[key]; log(`No pude cargar ${tracks[key].archivo}: ${e.message || e}. Uso YouTube.`, 'e'); throw e; });
     return fileBufs[key];
   }
-  setTimeout(() => Object.keys(tracks).forEach(k => { if (fileTrack(k)) loadBuf(k).catch(() => {}); }), 1500);
+  /* v107: antes se decodificaban TODOS los mp3 al abrir la tele (cientos de MB de audio en memoria). En el celu eso hacía que el
+     navegador recargara la página en un momento pesado (el golpe de entrada) y todo volvía a empezar. Ahora solo quedan en memoria
+     el tema que suena y los de las próximas pantallas; el resto se libera y se vuelve a cargar cuando se acerca. */
+  let prefQ = Promise.resolve(), prefSet = '';
+  function prefetch(keys) {
+    const want = new Set(keys.filter(fileTrack));
+    if (current && fileTrack(current)) want.add(current);
+    if (F) want.add(F.key);
+    const sig = [...want].sort().join(',');
+    if (sig === prefSet) return;
+    prefSet = sig;
+    Object.keys(fileBufs).forEach(k => { if (!want.has(k)) delete fileBufs[k]; });
+    [...want].forEach(k => { prefQ = prefQ.then(() => (want.has(k) && prefSet === sig ? loadBuf(k) : null)).catch(() => {}); });   // de a uno: sin picos de memoria
+  }
   function fPos() {
     if (!F) return null;
     if (F.paused) return F.pausedPos;
@@ -2158,7 +2172,7 @@ function createMusic(containerId, tracks, onLabel, onMutedBlock, onEnded, conApo
   function ramp(to, ms) { if (F) { musicVol = to; fFade(lv(), Math.max(300, ms)); return; } if (!ready) return; rampOn = true; musicVol = to; fadeTo(lv(), Math.max(300, ms)).then(() => { rampOn = false; }); }
   function cancelRamp() { if (!rampOn) return; clearInterval(fadeTimer); rampOn = false; }
   function setLevel(now) { if (F) { fFade(lv(), now ? 30 : 300); return; } if (!ready || !current) return; try { if (needsFadeIn) return; if (now) { clearInterval(fadeTimer); player.setVolume(lv()); } else fadeTo(lv(), 300); } catch {} }
-  return { play, stop, boost, cue, enableSound, status, setLevel, ramp, cancelRamp, duck, pos, release, relock, seek, toggle, rate, setPartner, setLoopCfg, lend, raw: () => player, isLent: () => !!lentTo, looping: () => (F ? F.loop : loopOn), isReady: () => ready, current: () => current };
+  return { play, stop, boost, cue, prefetch, enableSound, status, setLevel, ramp, cancelRamp, duck, pos, release, relock, seek, toggle, rate, setPartner, setLoopCfg, lend, raw: () => player, isLent: () => !!lentTo, looping: () => (F ? F.loop : loopOn), isReady: () => ready, current: () => current };
 }
 
 
@@ -4738,6 +4752,13 @@ function initScreen() {
     }, 30);
     cineHits.push(tick);
   }
+  // pasada la apertura, el video del corto se descarga de la memoria (si se vuelve atrás, se carga de nuevo)
+  function cortoMemoria(k) {
+    if (!cortoV || cortoOn) return;
+    const cerca = ['previa', 'avisos', 'cine', 'corto', 'cuentaReg'].includes(k), src = CORTO.local ? cortoURL : CORTO.archivo;
+    if (!cerca && cortoV.getAttribute('src')) { try { cortoV.removeAttribute('src'); cortoV.load(); } catch {} }
+    else if (cerca && src && !cortoV.getAttribute('src')) cortoV.src = src;
+  }
   function cortoStart(slide) {
     if (!CORTO) return;
     cortoOn = true; cortoSt = Date.now(); cortoSlide = slide;
@@ -5392,6 +5413,22 @@ function initScreen() {
       setTimeout(() => { capa.style.transition = `opacity ${sale}ms ease-out`; capa.style.opacity = '0'; setTimeout(() => capa.remove(), sale + 100); }, 250);
     }, XF + 150);
   }
+  // temas que pueden sonar en esta pantalla y en las dos siguientes (con todos sus pasos): esos quedan cargados, el resto se libera
+  function musicaProxima(st) {
+    const ks = new Set(), add = k => { if (k && TRACKS[k]) { ks.add(k); const d = TRACKS[k].despues; if (d && TRACKS[d]) ks.add(d); } };
+    const tryAdd = x => { try { add(musicKeyOf(x)); } catch {} };
+    tryAdd(st);
+    if (st.manual) add(st.manual);
+    const sl0 = SCRIPT[st.slide] || {};
+    if (sl0.k === 'previa') Object.keys(TRACKS).filter(k => /^pista\d/.test(k)).forEach(add);
+    for (let i = st.slide; i < Math.min(SCRIPT.length, st.slide + 3); i++) {
+      for (const step of [null, 'pregunta', 'tension', 'revelado', 'golpe', 'suspenso', 'redoble']) tryAdd({ slide: i, step, overlay: null, results: st.results || {} });
+      if ((SCRIPT[i] || {}).k === 'enjuego') tryAdd({ slide: i, step: null, sub: 99 });
+      if (isQ(SCRIPT[i] || {})) { add('respuesta'); add((D.momentos || {}).revelado); }
+    }
+    if (st.overlay === 'marcador' || SCRIPT.slice(st.slide, st.slide + 3).some(x => isQ(x) || x.k === 'ronda')) tryAdd({ slide: st.slide, overlay: 'marcador' });
+    return [...ks];
+  }
   function render(st) {
     if (st.step === 'redoble' && revLocal === st.slide) st = { ...st, step: 'revelado' };   // ya se reveló acá en el segundo justo: no vuelve atrás
     if (st.slide !== revLocal) revLocal = null;
@@ -5432,6 +5469,8 @@ function initScreen() {
     } else if (st.ajusteMsg) lastAjuste = st.ajusteMsg.id;
     choreo(st, sl, changed);
     direct(st);
+    music.prefetch(musicaProxima(st));
+    cortoMemoria(sl.k);
     cur = JSON.parse(JSON.stringify(st));
     // Pregunta con tema en bucle: al dar la orden se espera el segundo de la respuesta y se revela acá mismo, justo en el golpe
     const bk = bucleKeyOf(st);
