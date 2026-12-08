@@ -102,7 +102,17 @@ body.suspense .stage{animation:heartbeat 1.1s ease-in-out infinite}
 #unlock{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:rgba(20,0,0,.82);text-align:center;padding:20px}
 #unlock .script{font-size:clamp(40px,6vw,80px)}
 #unlock p{max-width:560px;color:var(--muted);line-height:1.5}
-#corto-pick{display:flex;flex-direction:column;align-items:center;gap:8px}#corto-pick[hidden]{display:none}
+#corto-pick,#fotos-pick{display:flex;flex-direction:column;align-items:center;gap:8px}#corto-pick[hidden],#fotos-pick[hidden]{display:none}
+/* Fotos de la canción de espera: una por vez, fundido lento y acercamiento suave. Detrás, la misma foto desenfocada (para las verticales) */
+#fotos-show{position:fixed;inset:0;z-index:7;background:#000;opacity:0;pointer-events:none;transition:opacity 1.6s ease}
+#fotos-show.on{opacity:1}
+#fotos-show>div{position:absolute;inset:0;opacity:0;transition:opacity 1.8s ease;overflow:hidden}
+#fotos-show>div.vis{opacity:1}
+#fotos-show .fs-bg{position:absolute;inset:-6%;background-size:cover;background-position:center;filter:blur(38px) brightness(.45) saturate(1.1)}
+#fotos-show .fs-img{position:absolute;inset:0;background-size:contain;background-repeat:no-repeat;background-position:center;transform-origin:var(--ox,50%) var(--oy,50%);will-change:transform}
+#fotos-show .fs-img.kb{animation:fsZoom var(--dur,8s) linear forwards}
+@keyframes fsZoom{from{transform:scale(1)}to{transform:scale(1.12)}}
+body.espejo #fotos-pick{display:none!important}
 .corto-pick-s{font-size:15px;color:#e9dcc6}.corto-pick-s.ok{color:#9ff0b9}.corto-pick-s.no{color:#ffb3a6}
 
 /* ---------- Control (celu) ---------- */
@@ -1225,6 +1235,7 @@ body{background:
   <div id="calib" hidden><div class="cal-dot" id="cal-dot"></div><div><div class="cal-t">🥁 Calibrando el ritmo</div><div class="cal-s">Tocá la pantalla (o la barra espaciadora) con cada golpe del bombo. Con 8 toques ya calcula; seguí tocando para afinar.</div><div class="cal-r" id="cal-r"></div></div></div>
   <canvas id="confetti"></canvas>
   <div id="stage"></div>
+  <div id="fotos-show"><div class="fs-a"></div><div class="fs-b"></div></div>
   <div id="overlay" hidden></div>
   <div class="status-chip"><span class="dot" id="scr-dot"></span><span id="scr-status">Conectando…</span> · <span class="ver"></span></div>
   <div class="yt-wrap" id="yt-wrap"><div class="yt-label" id="scr-yt-label">Música: —</div><div id="yt-screen"></div><div id="yt-fx"></div></div>
@@ -1234,6 +1245,7 @@ body{background:
     <div class="script" id="unlock-title"></div>
     <button class="btn" id="unlock-btn" style="font-size:20px;padding:16px 28px">Tocá para activar la pantalla</button>
     <div id="corto-pick" hidden><button class="btn ghost" id="corto-pick-btn">🎞️ Elegir el video del corto</button><button class="btn ghost" id="corto-otro" hidden style="font-size:13px;padding:6px 12px">Elegir otro video</button><div class="corto-pick-s" id="corto-pick-s"></div><input type="file" id="corto-file" accept="video/*" hidden></div>
+    <div id="fotos-pick" hidden><button class="btn ghost" id="fotos-pick-btn">📸 Elegir la carpeta de fotos</button><button class="btn ghost" id="fotos-otro" hidden style="font-size:13px;padding:6px 12px">Elegir otra carpeta</button><div class="corto-pick-s" id="fotos-pick-s"></div><input type="file" id="fotos-file" accept="image/*" multiple webkitdirectory hidden></div>
     <p>El navegador no deja reproducir sonido hasta que alguien toca la página una vez. Este toque también pone pantalla completa y evita que se apague.</p>
   </div>
 </section>
@@ -1406,7 +1418,7 @@ body{background:
 <script>
 (() => {
 'use strict';
-const VERSION = 'v91 · 07/12 22:20';
+const VERSION = 'v92 · 07/12 23:00';
 const D = window.TRIVIA;
 D.rondas = (D.rondas || []).filter(r => r && r.activa !== false && (r.preguntas || []).length);   // activa: false = la ronda no se juega
 const VOLUME = 70;   // nivel normal del show; de 70 a 100 queda para ajuste fino
@@ -1906,7 +1918,7 @@ function createMusic(containerId, tracks, onLabel, onMutedBlock, onEnded, conApo
     if (!ready || !current) return null;
     let t = 0, d = 0;
     try { t = player.getCurrentTime() || 0; d = player.getDuration() || 0; } catch {}
-    return { key: current, name: tracks[current].name, t, d, loop: tracks[current].loop !== false };
+    return { key: current, name: tracks[current].name, t, d, loop: tracks[current].loop !== false, li: tracks[current].lista ? (tracks[current].li || 0) : null, n: tracks[current].lista ? tracks[current].lista.length : null };
   }
   /* Bucle dentro del tema (ej.: del 35 vuelve al 7) para que una pregunta dure lo que haga falta.
      posOf() estima el segundo exacto: YouTube actualiza la posición de a saltos, acá se interpola. */
@@ -4218,7 +4230,7 @@ function createDirector(music, fx) {
     } else {
       if (fx && lastMoment === 'redoble') fx.stop(150);
       const fd = FUNDIDOS[m] && lastMoment !== m ? FUNDIDOS[m] : 0;
-      const fdEsp = lastKey === 'previa' && key && key !== 'previa' && TRACKS.previa && TRACKS.previa.lista ? (FUNDIDOS.espera || 3000) : 0;   // música de espera → Hold the Line: se va apagando, no corta   // ej.: antes de presentar a los participantes, tu tema baja en 5 s
+      const fdEsp = ['previa', 'fotos'].includes(lastKey) && key && key !== lastKey && m.startsWith('manual:') ? (FUNDIDOS.espera || 3000) : 0;   // música de espera → Hold the Line: se va apagando, no corta   // ej.: antes de presentar a los participantes, tu tema baja en 5 s
       key ? music.play(key, { ...(st.desde && st.desde.k === key ? { from: st.desde.t } : {}), xfade: desdeQ ? XF : (fd || fdEsp) }) : music.stop(desdeQ ? XF : (fd || 900));
     }
     lastKey = key; lastMoment = m;
@@ -4365,6 +4377,77 @@ function initScreen() {
     $('#corto-file').addEventListener('change', e => { const f = e.target.files[0]; if (f) cortoUsar(f); });
   }
   cortoInit();
+  /* Fotos de la canción de espera: se eligen una vez desde una carpeta de esta compu (no se suben a ningún lado).
+     En Chrome/Edge la carpeta queda recordada; el permiso de lectura se vuelve a pedir en cada visita salvo «Permitir siempre». */
+  const FOTOS_ON = !!TRACKS.fotos;
+  let fotosURLs = [], fotosNombre = '', fotosH = null;
+  const fotosMsg = (t, k) => { const e = $('#fotos-pick-s'); e.textContent = t; e.className = 'corto-pick-s ' + (k || ''); };
+  const esFoto = n => /\.(jpe?g|png|webp|gif|bmp|avif|heic)$/i.test(n);
+  function fotosUsar(files, nombre) {
+    fotosURLs.forEach(u => URL.revokeObjectURL(u));
+    files = files.filter(f => esFoto(f.name)).sort((a, b) => a.name.localeCompare(b.name, 'es', { numeric: true }));
+    fotosURLs = files.map(f => URL.createObjectURL(f)); fotosNombre = nombre || '';
+    fotosURLs.slice(0, 3).forEach(u => { const im = new Image(); im.src = u; });   // las primeras, ya decodificadas
+    if (!fotosURLs.length) { fotosMsg(`La carpeta ${nombre || ''} no tiene fotos (jpg, png, webp).`, 'no'); return false; }
+    fotosMsg(`✔ Listo: ${fotosURLs.length} fotos de ${nombre}`, 'ok');
+    $('#fotos-pick-btn').textContent = '📸 Cambiar la carpeta de fotos'; $('#fotos-otro').hidden = true;
+    if (link) link.send({ type: 'log', text: `📸 Fotos listas en la tele: ${fotosURLs.length} (${nombre})`, kind: 'o' });
+    return true;
+  }
+  async function fotosDesdeH(h) {
+    try { const fs = []; for await (const e of h.values()) if (e.kind === 'file' && esFoto(e.name)) fs.push(await e.getFile()); return fotosUsar(fs, h.name); }
+    catch (e) { fotosMsg(`No pude abrir la carpeta ${h.name} (¿se movió o se renombró?). Elegila de nuevo.`, 'no'); return false; }
+  }
+  function fotosPermiso() {
+    if (!fotosH || fotosURLs.length || !fotosH.requestPermission) return Promise.resolve(!!fotosURLs.length);
+    return fotosH.requestPermission({ mode: 'read' }).then(p => p === 'granted' ? fotosDesdeH(fotosH) : (fotosMsg(`Sin permiso para leer ${fotosH.name}. Tocá el botón de las fotos.`, 'no'), false)).catch(() => false);
+  }
+  if (FOTOS_ON) {
+    $('#fotos-pick').hidden = false;
+    fotosMsg('Falta elegir la carpeta de fotos (se elige una sola vez en esta compu)', 'no');
+    cortoDB().then(db => new Promise(res => { const q = db.transaction('h').objectStore('h').get('fotos'); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); })).catch(() => null).then(async h => {
+      if (!h || !h.values || fotosURLs.length) return;
+      fotosH = h;
+      let p = 'prompt'; try { p = await h.queryPermission({ mode: 'read' }); } catch {}
+      if (p === 'granted') { fotosDesdeH(h); return; }
+      $('#fotos-pick-btn').textContent = `📸 Cargar las fotos de ${h.name}`; $('#fotos-otro').hidden = false;
+      fotosMsg('Recordada. Tocá «Cargar» y aceptá el permiso de lectura. Si te ofrece «Permitir siempre», elegilo.');
+    });
+    const elegir = async () => {
+      if (window.showDirectoryPicker) {
+        try { const h = await showDirectoryPicker({ mode: 'read' }); fotosH = h; if (await fotosDesdeH(h)) { try { const db = await cortoDB(); db.transaction('h', 'readwrite').objectStore('h').put(h, 'fotos'); } catch {} } } catch {}
+      } else $('#fotos-file').click();
+    };
+    $('#fotos-pick-btn').addEventListener('click', () => { if (fotosH && !fotosURLs.length) fotosPermiso(); else elegir(); });
+    $('#fotos-otro').addEventListener('click', elegir);
+    $('#fotos-file').addEventListener('change', e => { const fs = [...e.target.files]; if (fs.length) fotosUsar(fs, (fs[0].webkitRelativePath || '').split('/')[0] || 'la carpeta'); });
+  }
+  /* Presentación: las fotos se reparten a lo largo de la canción (desde su inicio hasta el final) y siguen su reloj:
+     si la canción se adelanta o vuelve a empezar, las fotos la acompañan. Una por vez, fundido lento y acercamiento suave. */
+  const FCFG = D.fotosEspera || {};
+  let fotosOn = false, fotosIdx = -1, fotosCapa = 0, fotosT = null;
+  function fotoPoner(i, dur) {
+    const capas = $('#fotos-show').children, nueva = capas[fotosCapa = 1 - fotosCapa], vieja = capas[1 - fotosCapa];
+    const u = fotosURLs[i], o = [[30, 35], [70, 40], [50, 70], [35, 60], [65, 30]][i % 5];
+    nueva.innerHTML = `<div class="fs-bg" style="background-image:url('${u}')"></div><div class="fs-img kb" style="background-image:url('${u}');--dur:${(dur + 2).toFixed(1)}s;--ox:${o[0]}%;--oy:${o[1]}%"></div>`;
+    nueva.classList.add('vis'); vieja.classList.remove('vis');
+    if (fotosURLs[i + 1]) { const im = new Image(); im.src = fotosURLs[i + 1]; }
+  }
+  function fotosTick() {
+    const a = music.status();
+    if (!a || a.key !== 'fotos' || !(a.d > 0) || !fotosURLs.length) return;
+    const ini = (TRACKS.fotos.start || 0), fin = FCFG.fin != null ? +FCFG.fin : a.d, n = fotosURLs.length;
+    const seg = Math.max(2.5, (fin - ini) / n), i = Math.max(0, Math.min(n - 1, Math.floor((a.t - ini) / seg)));
+    if (i !== fotosIdx) { fotosIdx = i; fotoPoner(i, seg); }
+  }
+  function fotosShow(on) {
+    if (on === fotosOn) return; fotosOn = on;
+    $('#fotos-show').classList.toggle('on', on);
+    clearInterval(fotosT);
+    if (on) { fotosIdx = -1; fotosT = setInterval(fotosTick, 200); }
+    else setTimeout(() => { if (!fotosOn) [...$('#fotos-show').children].forEach(c => { c.classList.remove('vis'); c.innerHTML = ''; }); }, 1800);
+  }
+  window.__fotosShow = fotosShow;
   /* Cuenta regresiva: suena el mp3 (desde/hasta), cada frase tiene su placa y los números 10…1 salen en un líder de película
      clavados al segundo del audio. Termina en el 1 (sin el "go") y la tele avisa al celu para largar con la intro de estudio. */
   // el audio se decodifica entero en memoria: así arranca exacto en "desde" (sin depender de que el servidor deje adelantar el mp3)
@@ -5055,11 +5138,11 @@ function initScreen() {
     if (st === 'ok') link && link.send({ type: 'ping' });
   }, { auto: (D.conexion || {}).pantallaAuto !== false });   // la pantalla rehace sola un servidor caído (no se puede tocar durante el show)
   if (ESPEJO) link.send = () => {};   // el espejo no le avisa nada a nadie
-  setInterval(() => link.send({ type: 'hello', corto: CORTO && CORTO.local ? (cortoURL ? cortoNombre : false) : null }), 3000);
+  setInterval(() => link.send({ type: 'hello', corto: CORTO && CORTO.local ? (cortoURL ? cortoNombre : false) : null, fotos: TRACKS.fotos ? fotosURLs.length : null }), 3000);
   window.__logSink = (text, kind) => link.send({ type: 'log', text, kind });
 
   $('#unlock-btn').addEventListener('click', async () => {
-    const perm = cortoPermiso();   // primero el permiso del video recordado: si va después de la pantalla completa, el navegador lo rechaza
+    const perm = cortoPermiso().then(() => fotosPermiso());   // primero el permiso del video recordado: si va después de la pantalla completa, el navegador lo rechaza
     $('#unlock').hidden = true;
     if (!ENSAYO) { try { await perm; } catch {} try { await document.documentElement.requestFullscreen(); } catch {} }
     keepAwake(); audioCtx();
@@ -5112,6 +5195,7 @@ function initScreen() {
     if (st.slide !== revLocal) revLocal = null;
     const sl = SCRIPT[st.slide] || SCRIPT[0];
     const changed = st.slide !== cur.slide;
+    if (window.__fotosShow) window.__fotosShow(sl.k === 'previa' && st.manual === 'fotos');
     ritmoSt = st.ritmo || null;
     aplicarBucleAj(st);
     calibSet(!!st.calib && sl.k === 'presentador');
@@ -5818,7 +5902,7 @@ function initControl() {
     link && link.stop();
     lastHello = 0; linkAt = Date.now();
     link = createLink(code, 'control', msg => {
-      if (msg.type === 'hello') { lastHello = Date.now(); if (msg.corto !== undefined && msg.corto !== cortoTele) { cortoTele = msg.corto; renderControl(); } }
+      if (msg.type === 'hello') { lastHello = Date.now(); if (msg.corto !== undefined && msg.corto !== cortoTele) { cortoTele = msg.corto; renderControl(); } if (msg.fotos !== undefined && msg.fotos !== fotosTele) { fotosTele = msg.fotos; renderControl(); } }
       if (msg.type === 'ping') { lastHello = Date.now(); sendState(); }
       if (msg.type === 'log') { lastHello = Date.now(); log('📺 ' + msg.text, msg.kind || ''); }
       if (msg.type === 'musica') { lastHello = Date.now(); musNow = { a: msg.a, at: Date.now(), loc: msg.loc || null }; medNow = msg.med || msg.a || null; showMusic(msg.med || msg.a, msg.b); if (window.__onMusicStatus) window.__onMusicStatus(msg.a, msg.b); }
@@ -6622,7 +6706,7 @@ function initControl() {
     return i;
   }
 
-  let revealT = null, musNow = null, revPlan = null, revTick = null, cortoProg = null, bucleOpen = false, cortoTele = null;
+  let revealT = null, musNow = null, revPlan = null, revTick = null, cortoProg = null, bucleOpen = false, cortoTele = null, fotosTele = null;
   /* Pregunta con tema en bucle: la luz pasa a tensión en el tramo final y la respuesta cae en el segundo "revela" del tema.
      La tele es la que revela en el segundo justo; el celu programa las lámparas con lo que le dice la tele. */
   function revSchedule(msRev, msTen) {
@@ -6929,10 +7013,10 @@ function initControl() {
         ${pl.falta.length ? `<p class="warn-big">⚠️ Empate sin pregunta de desempate: ${pl.falta.map(g => posTxt(g) + ' (' + g.players.map(i => esc(P[i].nombre)).join(', ') + ')').join('; ')}. Lo definen entre ellos (o agregá preguntas en datos.js).</p>` : ''}`; }
     else if (sl.k === 'gracias') h = `<div class="now-title">🙏 Tus palabras de cierre</div><p class="muted">Suena ${esc(TRACKS.gracias ? TRACKS.gracias.name : 'la música de cierre')} más bajo para que hables encima. En la tele: el logo, "Gracias" y el equipo. Cuando termines, tocá Siguiente para los créditos.</p>`;
     else if (sl.k === 'cierre') h = `<div class="now-title">Créditos finales</div><p class="muted">Créditos que suben como en el cine, con la música de cierre y luz ambiente.</p>`;
-    else if (sl.k === 'previa') h = `${CORTO && CORTO.local && cortoTele === false ? '<p class="warn-big">⚠️ Falta elegir el video del corto en la tele (botón 🎞️ en su pantalla de inicio).</p>' : ''}<div class="now-title">Previa</div>${TRACKS.previa && TRACKS.previa.lista ? `<p class="muted">🎶 Mientras llegan suena la música de espera (${TRACKS.previa.lista.length} temas, uno tras otro, en rueda). Cuando estén todos, tocá <b>Comenzar previa automática</b>: entra ${esc((TRACKS.pista0 || {}).name || 'la previa')}.</p>` : ''}<p class="muted">No adelanta nada del show. Elegí cómo se ve la tele:</p>
+    else if (sl.k === 'previa') h = `${CORTO && CORTO.local && cortoTele === false ? '<p class="warn-big">⚠️ Falta elegir el video del corto en la tele (botón 🎞️ en su pantalla de inicio).</p>' : ''}<div class="now-title">Previa</div><p class="muted">No adelanta nada del show. Elegí cómo se ve la tele:</p>
       <div class="players">${[['apagado', '⬛ Tele apagada'], ['hipnotico', '🌀 Hipnótica'], ['polvo', '✨ Polvo de luz']].map(([v, t]) => `<button class="pbtn ${(S.previaModo || 'apagado') === v ? 'on' : ''}" data-pm="${v}">${t}</button>`).join('')}</div>
-      ${D.previa ? (seq ? `<p class="muted" style="margin-top:10px">▶ Previa en marcha · próximo: <b>${esc(seqDescribe((D.previa.pasos || [])[seq.i] || { aviso: 'nada más' }))}</b></p><button class="btn ghost small" id="seq-abort">✋ Frenar la secuencia</button>`
-        : `<button class="btn" id="seq-start" style="width:100%;margin-top:10px;font-size:17px">${pruebaPrevia() ? `▶ Comenzar previa · 🧪 desde ${mmss(PRUEBA_DESDE)}` : '▶ Comenzar previa automática'}</button><p class="muted" style="margin-top:6px">${esc((D.previa.resumen) || '')}</p>
+      ${esperaHTML()}${D.previa ? (seq && seq.phase !== 'espera' && seq.phase !== 'fotos' ? `<p class="muted" style="margin-top:10px">▶ Previa en marcha · próximo: <b>${esc(seqDescribe((D.previa.pasos || [])[seq.i] || { aviso: 'nada más' }))}</b></p><button class="btn ghost small" id="seq-abort">✋ Frenar la secuencia</button>`
+        : `<button class="btn" id="seq-start" style="width:100%;margin-top:10px;font-size:17px">${pruebaPrevia() ? `▶ Comenzar previa · 🧪 desde ${mmss(PRUEBA_DESDE)}` : '🎸 ' + esc((TRACKS.pista0 || {}).name || 'Comenzar previa') + ' · previa automática'}</button><p class="muted" style="margin-top:6px">${esc((D.previa.resumen) || '')}</p>
           ${PRUEBA_DESDE ? `<label class="prueba-chk${pruebaPrevia() ? ' on' : ''}"><input type="checkbox" id="prueba-previa" ${pruebaPrevia() ? 'checked' : ''}><span>🧪 Prueba: la canción arranca en ${mmss(PRUEBA_DESDE)}${pruebaPrevia() ? ' · <b>destildalo la noche del show</b>' : ''}</span></label>` : ''}`) : ''}`;
 
     else if (sl.k === 'titulo') h = `<div class="now-title">✨ El título del show</div><p class="muted">Golpe, destello y el logo de ${esc(D.titulo)} entre el telón, como al final de la fanfarria. Sigue sonando tu tema. Al seguir, la música baja en ${Math.round(FUNDIDOS.presentamos / 1000)} s y entra la presentación de participantes.</p>`;
@@ -7075,6 +7159,8 @@ function initControl() {
     body.querySelectorAll('[data-modo]').forEach(b => b.addEventListener('click', () => ponerModo(b.dataset.modo === '1')));
     body.querySelectorAll('[data-pm]').forEach(b => b.addEventListener('click', () => { S.previaModo = b.dataset.pm; commit(); }));
     const ss = body.querySelector('#seq-start'); if (ss) ss.addEventListener('click', startPrevia);
+    const e1 = body.querySelector('#esp-ini'); if (e1) e1.addEventListener('click', startEspera);
+    const e2 = body.querySelector('#esp-fotos'); if (e2) e2.addEventListener('click', startFotos);
     const bqd = body.querySelector('details.bq'); if (bqd) bqd.addEventListener('toggle', () => { bucleOpen = bqd.open; });
     body.querySelectorAll('[data-bq]').forEach(btn => btn.addEventListener('click', () => {
       const bk = bucleKeyOf(S); if (!bk) return;
@@ -7227,8 +7313,37 @@ function initControl() {
     return null;
   }
   function seqDescribe(step) { return step.aviso || [step.pantalla && 'pantalla', step.luz && 'luz ' + step.luz, step.volumen != null && 'volumen ' + step.volumen, step.siguiente && 'arranca el show'].filter(Boolean).join(' · '); }
+  /* Antes de la previa: música de espera (temas en rueda) → canción con fotos → Hold the Line (startPrevia).
+     Automático: cada paso pasa solo al terminar el tema, con aviso y freno · Manual: los lanzás con los botones. */
+  function esperaHTML() {
+    if (!TRACKS.previa && !TRACKS.fotos) return '';
+    const fase = S.manual === 'fotos' ? 2 : S.manual === 'previa' ? 1 : S.manual ? 3 : 0;
+    const paso = (n, t, id, extra = '') => `<button class="pbtn ${fase === n ? 'on' : ''}" id="${id}" style="text-align:left">${fase > n ? '✓ ' : fase === n ? '♪ ' : ''}${t}${extra}</button>`;
+    const nL = TRACKS.previa && TRACKS.previa.lista ? TRACKS.previa.lista.length : 1;
+    return `<div class="players" style="grid-template-columns:1fr;margin:8px 0 4px">
+      ${TRACKS.previa ? paso(1, `🎶 Música de espera <small class="muted">(${nL} temas en rueda)</small>`, 'esp-ini') : ''}
+      ${TRACKS.fotos ? paso(2, `📸 ${esc(TRACKS.fotos.name)} <small class="muted">${fotosTele ? `(${fotosTele} fotos)` : ''}</small>`, 'esp-fotos') : ''}</div>
+      ${TRACKS.fotos && fotosTele === 0 ? '<p class="warn-big">⚠️ La tele no tiene fotos: elegí la carpeta en su pantalla de inicio (botón 📸).</p>' : ''}
+      <p class="muted" style="margin:4px 0 0">${S.auto !== false ? '🤖 Automático: al terminar cada tema pasa al siguiente paso, con aviso y «✋ Frenar acá» (frenado, la música de espera sigue en rueda).' : '✋ Manual: cada paso lo lanzás vos con su botón.'}</p>`;
+  }
+  function esperaVol() {
+    const ini = (PREVIA && PREVIA.inicio) || {};
+    if (ini.volumen != null && !S.volListo) { S.vol = ini.volumen; S.volListo = true; $('#set-vol').value = S.vol; $('#set-vol-v').textContent = S.vol; if (link) link.send({ type: 'vol', v: S.vol }); }
+  }
+  function startEspera() {
+    if (!TRACKS.previa) return startFotos();
+    esperaVol(); cancelarPaso(); S.manual = 'previa'; S.desde = null; commit();
+    seq = S.auto !== false ? { phase: 'espera', pending: false } : null;
+    log('🎶 Música de espera', 'o'); renderControl();
+  }
+  function startFotos() {
+    esperaVol(); cancelarPaso(); S.manual = 'fotos'; S.desde = null; commit();
+    seq = S.auto !== false ? { phase: 'fotos', pending: false } : null;
+    log('📸 Canción con fotos', 'o'); renderControl();
+  }
   function startPrevia() {
     if (!PREVIA) return;
+    cancelarPaso();
     const ini = PREVIA.inicio || {};
     if (ini.volumen != null && !S.volListo) { S.vol = ini.volumen; $('#set-vol').value = S.vol; $('#set-vol-v').textContent = S.vol; if (link) link.send({ type: 'vol', v: S.vol }); }
     delete S.volListo;
@@ -7379,6 +7494,16 @@ function initControl() {
       return;
     }
     golpeRespaldo(a);
+    if (seq && !seq.pending && (seq.phase === 'espera' || seq.phase === 'fotos') && SCRIPT[S.slide].k === 'previa' && a && a.d > 0) {
+      const aviso = (PREVIA && PREVIA.avisoSeg) || 8;
+      // espera: cuando suena el último tema de la rueda y está por terminar → la canción con fotos (frenado: la rueda sigue)
+      if (seq.phase === 'espera' && a.key === 'previa' && (a.li == null || a.li === a.n - 1) && a.t >= a.d - 1.5 - aviso)
+        armAuto(TRACKS.fotos ? '📸 ' + TRACKS.fotos.name : '🎸 Previa', Math.max(1, a.d - 1.5 - a.t), () => TRACKS.fotos ? startFotos() : startPrevia());
+      // fotos: al terminar la canción → Hold the Line con su secuencia (frenado: la canción vuelve a empezar)
+      else if (seq.phase === 'fotos' && a.key === 'fotos' && a.t >= a.d - 1.5 - aviso)
+        armAuto('🎸 ' + ((TRACKS.pista0 || {}).name || 'Previa'), Math.max(1, a.d - 1.5 - a.t), () => startPrevia());
+      return;
+    }
     if (!seq || seq.pending || !PREVIA || !a || !a.d || a.key !== seq.pista) return;
     const step = (PREVIA.pasos || [])[seq.i];
     if (!step) return;

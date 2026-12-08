@@ -142,9 +142,12 @@ window.TRIVIA = {
   /* Volúmenes: los mp3 están emparejados por sonoridad medida (todos a −15 LUFS con su "volumen"); los de YouTube no se pueden
      medir desde acá: se emparejan de oído en el celu (🎚️ Calibraciones). El volumen general va en dB: 70 = −9 dB, 100 = 0 dB. */
   musica: {
-    previa:       { lista: ['0S_fTDauV34', 'sWMk8dwljFU', 'wuJIqmha2Hk'], nombre: 'Música de espera' },
-                  // mientras llegan y se acomodan: los tres temas suenan uno tras otro y vuelven a empezar, hasta que toques
-                  //   «Comenzar previa automática» (ahí entra Hold the Line con la secuencia de luces). Para agregar, sumá IDs a la lista.
+    previa:       { lista: ['sWMk8dwljFU', 'wuJIqmha2Hk'], nombre: 'Música de espera', credito: false },
+                  // mientras llegan: los temas suenan uno tras otro, en rueda. No arranca sola: se lanza desde el celu (🎶 Música de espera).
+    fotos:        { id: '0S_fTDauV34', inicio: 0, nombre: 'Canción con fotos', credito: false },
+                  // la última de la espera, con las fotos en la tele. inicio: segundo de la canción en que arranca (y con él, las fotos).
+                  //   Las fotos se eligen en la tele (📸 en su pantalla de inicio), desde una carpeta de esa compu: no se suben a ningún lado.
+                  //   Se reparten a lo largo de la canción, en orden de nombre de archivo (foto01, foto02…).
     cine:         { id: '6h2qMHjHGvo', nombre: 'Apertura de cine (Dolby Atmos)', inicio: 0, repetir: false, credito: false },   // completa (1:04), entra con la intro de estudio
     intro:        { id: 'zQdK6HLN2qI', nombre: 'Universal Pictures (100 años)' },
     presentacion: { id: '7EhnvUTkBZM', archivo: 'presentacion.mp3', volumen: 0.93, nombre: 'The Good, the Bad and the Ugly', inicio: 26.3, bucle: [67.65, 131.642], fundido: 0.15 },
@@ -277,7 +280,7 @@ window.TRIVIA = {
 
   /* Qué música suena en cada momento (nombres de la lista de arriba, o null = silencio) */
   momentos: {
-    previa: 'previa',
+    previa: null,              // al reiniciar: silencio. La música de espera se lanza desde el celu
     cine: 'cine',
     intro: 'intro',
     presentamos: 'presentacion',  // arranca con el título "Presentamos a los contendientes"
