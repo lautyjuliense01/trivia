@@ -1442,7 +1442,7 @@ body{background:
 <script>
 (() => {
 'use strict';
-const VERSION = 'v100 · 08/12 00:40';
+const VERSION = 'v101 · 08/12 00:55';
 const D = window.TRIVIA;
 D.rondas = (D.rondas || []).filter(r => r && r.activa !== false && (r.preguntas || []).length);   // activa: false = la ronda no se juega
 // respuesta: 'version' en datos.js = cuántas versiones del programa se hicieron (sale solo de VERSION: v97 → 97)
@@ -7081,7 +7081,7 @@ function initControl() {
     }
     if (sl.k === 'ganador' && S.step === 'redoble') return '🥁 …';
     if (sl.k === 'ganador' && S.step === 'suspenso') return '💥 ¡Explosión! (al decir el nombre)';
-    if (sl.k === 'presentador' && S.step !== 'golpe') return GOLPE_SEG != null ? (golpeFalta != null && lastMus && lastMus.key === 'anfitrion' ? `💥 Golpe en ${Math.ceil(golpeFalta)} s` : `💥 El golpe sale solo (${golpeTxt()})`) : '💥 ¡Golpe de entrada!';
+    if (sl.k === 'presentador' && S.step !== 'golpe') return GOLPE_SEG != null ? (golpeFalta != null ? `💥 Golpe en ${Math.ceil(golpeFalta)} s` : `💥 El golpe sale solo (${golpeTxt()})`) : '💥 ¡Golpe de entrada!';
     if (sl.k === 'reglas' && (S.sub || 0) < rulesCards().length) return `📜 ${ROMAN[S.sub || 0] || (S.sub || 0) + 1} ▶`;
     if (sl.k === 'programa' && (S.sub || 0) < PROGRAMA.length) return `📣 Frase ${(S.sub || 0) + 1} de ${PROGRAMA.length} ▶`;
     if (sl.k === 'enjuego' && !(S.sub || 0)) return '🎁 Mostrar los premios (tapados) ▶';
@@ -7541,13 +7541,25 @@ function initControl() {
   let golpeFallbackT = null, golpeArmado = null, golpeFalta = null;
   // La tele dispara el golpe justo en su segundo (es la que sabe exacto dónde va el tema). El celu lo hace igual, un toque después,
   // si el aviso de la tele no llega. No hay freno ni botón: está coordinado con la música.
-  function golpeRespaldo(a) {
-    if (SCRIPT[S.slide].k !== 'presentador' || S.step === 'golpe') { if (golpeFalta != null) { clearTimeout(golpeFallbackT); golpeFalta = null; } return; }   // fuera de la entrada: nada pendiente
-    if (GOLPE_TEMA == null || !a || a.key !== 'anfitrion') return;
-    golpeFalta = Math.max(0, GOLPE_TEMA - a.t); $('#nav-next').textContent = nextLabel();   // cuenta regresiva en el botón
-    // el celu lo hace igual, un toque después, si el aviso de la tele no llega (se vuelve a preparar con cada dato del tema)
-    if (a.t >= GOLPE_TEMA - 3) { clearTimeout(golpeFallbackT); golpeFallbackT = setTimeout(() => golpeAuto('por tiempo, no llegó el aviso de la tele'), golpeFalta * 1000 + 900); }
+  // Reloj del tema en el celu: se ancla con cada dato que manda la tele y sigue andando solo si deja de llegar o se queda clavado
+  // (pasa en el ensayo en algunos celus: el audio de la tele no avanza su reloj). Así el golpe sale siempre, aun sin la tele.
+  let gReloj = { slide: null, t0: 0, lastT: -1, lastAt: 0 };
+  function golpeRespaldo() { golpeReloj(); }
+  function golpeReloj() {
+    if (SCRIPT[S.slide].k !== 'presentador' || S.step === 'golpe' || GOLPE_TEMA == null) { if (gReloj.slide != null) { gReloj.slide = null; golpeFalta = null; } return; }
+    const now = Date.now(), a = lastMus && lastMus.key === 'anfitrion' ? lastMus : null;
+    if (gReloj.slide !== S.slide) gReloj = { slide: S.slide, t0: now, lastT: -1, lastAt: now };   // el tema arranca al entrar a esta pantalla
+    if (a && a.t !== gReloj.lastT) {   // dato nuevo de la tele: si avanza, manda ella
+      if (a.t > gReloj.lastT || a.t < 1) gReloj.t0 = now - a.t * 1000;
+      gReloj.lastT = a.t; gReloj.lastAt = now;
+    }
+    const t = (now - gReloj.t0) / 1000;
+    const f = Math.max(0, GOLPE_TEMA - t);
+    if (golpeFalta == null || Math.ceil(f) !== Math.ceil(golpeFalta)) { golpeFalta = f; $('#nav-next').textContent = nextLabel(); } else golpeFalta = f;
+    // la tele lo dispara justo en su segundo; el celu, un toque después si no llegó el aviso
+    if (t >= GOLPE_TEMA + 1.2) golpeAuto(now - gReloj.lastAt < 2500 ? 'por tiempo, no llegó el aviso de la tele' : 'con el reloj del celu: la tele no informaba el segundo del tema');
   }
+  setInterval(golpeReloj, 250);
   function golpeAuto(origen) {
     clearTimeout(golpeFallbackT); clearInterval(seqTick); $('#seq-toast').hidden = true;
     if (SCRIPT[S.slide].k !== 'presentador' || S.step === 'golpe') return;
