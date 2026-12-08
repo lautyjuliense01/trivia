@@ -103,15 +103,19 @@ body.suspense .stage{animation:heartbeat 1.1s ease-in-out infinite}
 #unlock .script{font-size:clamp(40px,6vw,80px)}
 #unlock p{max-width:560px;color:var(--muted);line-height:1.5}
 #corto-pick,#fotos-pick{display:flex;flex-direction:column;align-items:center;gap:8px}#corto-pick[hidden],#fotos-pick[hidden]{display:none}
-/* Fotos de la canción de espera: una por vez, fundido lento y acercamiento suave. Detrás, la misma foto desenfocada (para las verticales) */
-#fotos-show{position:fixed;inset:0;z-index:7;background:#000;opacity:0;pointer-events:none;transition:opacity 1.6s ease}
+/* Fotos de la canción de espera: polaroids que caen y se apilan; al final se acomodan todas juntas */
+#fotos-show{position:fixed;inset:0;z-index:7;opacity:0;pointer-events:none;transition:opacity 1.6s ease;overflow:hidden;
+  background:radial-gradient(ellipse 75% 65% at 50% 45%,#3b0e0c 0%,#1d0505 55%,#070101 100%)}
 #fotos-show.on{opacity:1}
-#fotos-show>div{position:absolute;inset:0;opacity:0;transition:opacity 1.8s ease;overflow:hidden}
-#fotos-show>div.vis{opacity:1}
-#fotos-show .fs-bg{position:absolute;inset:-6%;background-size:cover;background-position:center;filter:blur(38px) brightness(.45) saturate(1.1)}
-#fotos-show .fs-img{position:absolute;inset:0;background-size:contain;background-repeat:no-repeat;background-position:center;transform-origin:var(--ox,50%) var(--oy,50%);will-change:transform}
-#fotos-show .fs-img.kb{animation:fsZoom var(--dur,8s) linear forwards}
-@keyframes fsZoom{from{transform:scale(1)}to{transform:scale(1.12)}}
+#fotos-show::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 60% 55% at 50% 45%,rgba(255,200,120,.10),transparent 70%);pointer-events:none}
+.pola{position:absolute;left:50%;top:47%;background:#f7f3ea;padding:1.3vh 1.3vh 6.2vh;box-shadow:0 2px 3px rgba(0,0,0,.35),0 18px 50px rgba(0,0,0,.55);
+  transform:translate(-50%,-50%) translate(var(--x),var(--y)) rotate(var(--r)) scale(var(--s,1));transition:transform 1.3s cubic-bezier(.25,.9,.3,1),filter 1.2s ease;will-change:transform}
+.pola img{display:block;max-height:56vh;max-width:46vw;filter:sepia(.08) contrast(1.03)}
+.pola.cae{animation:polaCae 1.15s cubic-bezier(.2,.75,.3,1) both}
+@keyframes polaCae{0%{opacity:0;transform:translate(-50%,-50%) translate(calc(var(--x) * .4),-18vh) rotate(calc(var(--r) * -2.2)) scale(1.55)}
+  55%{opacity:1}100%{opacity:1;transform:translate(-50%,-50%) translate(var(--x),var(--y)) rotate(var(--r)) scale(1)}}
+.pola.vieja{--s:.9;filter:brightness(.72)}
+#fotos-show.collage .pola{filter:none}
 body.espejo #fotos-pick{display:none!important}
 .corto-pick-s{font-size:15px;color:#e9dcc6}.corto-pick-s.ok{color:#9ff0b9}.corto-pick-s.no{color:#ffb3a6}
 
@@ -1235,7 +1239,7 @@ body{background:
   <div id="calib" hidden><div class="cal-dot" id="cal-dot"></div><div><div class="cal-t">🥁 Calibrando el ritmo</div><div class="cal-s">Tocá la pantalla (o la barra espaciadora) con cada golpe del bombo. Con 8 toques ya calcula; seguí tocando para afinar.</div><div class="cal-r" id="cal-r"></div></div></div>
   <canvas id="confetti"></canvas>
   <div id="stage"></div>
-  <div id="fotos-show"><div class="fs-a"></div><div class="fs-b"></div></div>
+  <div id="fotos-show"></div>
   <div id="overlay" hidden></div>
   <div class="status-chip"><span class="dot" id="scr-dot"></span><span id="scr-status">Conectando…</span> · <span class="ver"></span></div>
   <div class="yt-wrap" id="yt-wrap"><div class="yt-label" id="scr-yt-label">Música: —</div><div id="yt-screen"></div><div id="yt-fx"></div></div>
@@ -1418,7 +1422,7 @@ body{background:
 <script>
 (() => {
 'use strict';
-const VERSION = 'v92 · 07/12 23:00';
+const VERSION = 'v93 · 07/12 23:30';
 const D = window.TRIVIA;
 D.rondas = (D.rondas || []).filter(r => r && r.activa !== false && (r.preguntas || []).length);   // activa: false = la ronda no se juega
 const VOLUME = 70;   // nivel normal del show; de 70 a 100 queda para ajuste fino
@@ -4425,27 +4429,53 @@ function initScreen() {
   /* Presentación: las fotos se reparten a lo largo de la canción (desde su inicio hasta el final) y siguen su reloj:
      si la canción se adelanta o vuelve a empezar, las fotos la acompañan. Una por vez, fundido lento y acercamiento suave. */
   const FCFG = D.fotosEspera || {};
-  let fotosOn = false, fotosIdx = -1, fotosCapa = 0, fotosT = null;
-  function fotoPoner(i, dur) {
-    const capas = $('#fotos-show').children, nueva = capas[fotosCapa = 1 - fotosCapa], vieja = capas[1 - fotosCapa];
-    const u = fotosURLs[i], o = [[30, 35], [70, 40], [50, 70], [35, 60], [65, 30]][i % 5];
-    nueva.innerHTML = `<div class="fs-bg" style="background-image:url('${u}')"></div><div class="fs-img kb" style="background-image:url('${u}');--dur:${(dur + 2).toFixed(1)}s;--ox:${o[0]}%;--oy:${o[1]}%"></div>`;
-    nueva.classList.add('vis'); vieja.classList.remove('vis');
+  const COLLAGE = FCFG.collage != null ? +FCFG.collage : 14;   // segundos finales en que se acomodan todas juntas
+  let fotosOn = false, fotosT = null, polas = [], enCollage = false;
+  // posición y giro de cada polaroid: distintos para cada una, pero siempre los mismos (no al azar en cada pasada)
+  const polaLugar = i => ({ x: ((i * 53) % 11 - 5) * 0.9, y: ((i * 29) % 7 - 3) * 0.9, r: ((i * 37) % 17 - 8) * 0.8 });   // pila centrada: hasta ±4,5 vw y ±8°
+  function polaPoner(i) {
+    const show = $('#fotos-show'), L = polaLugar(i), el = document.createElement('div');
+    el.className = 'pola cae'; el.style.cssText = `--x:${L.x}vw;--y:${L.y}vh;--r:${L.r}deg`;
+    el.innerHTML = `<img src="${fotosURLs[i]}" alt="">`;
+    polas.forEach(p => p.classList.add('vieja'));
+    show.appendChild(el); polas.push(el);
+    setTimeout(() => el.classList.remove('cae'), 1200);
     if (fotosURLs[i + 1]) { const im = new Image(); im.src = fotosURLs[i + 1]; }
   }
+  // final: todas juntas, en una grilla suelta que entra en la pantalla
+  async function polaCollage() {
+    enCollage = true; const show = $('#fotos-show');
+    await Promise.all(polas.map(p => { const im = p.querySelector('img'); return im.complete ? null : (im.decode ? im.decode().catch(() => {}) : null); }));   // medir con las fotos ya cargadas
+    if (!enCollage) return;
+    show.classList.add('collage');
+    const n = polas.length, cols = Math.ceil(Math.sqrt(n * 16 / 9 * 0.9)), rows = Math.ceil(n / cols);
+    const cw = innerWidth * 0.94 / cols, ch = innerHeight * 0.9 / rows;
+    polas.forEach((p, k) => {
+      p.classList.remove('vieja', 'cae');
+      const w = p.offsetWidth, h = p.offsetHeight, sc = Math.min(cw / w, ch / h) * 0.9;
+      const c = k % cols, r = Math.floor(k / cols), enFila = r === rows - 1 ? n - cols * (rows - 1) : cols;
+      const x = (c - (enFila - 1) / 2) * cw, y = (r - (rows - 1) / 2) * ch + innerHeight * 0.03;
+      p.style.transitionDelay = (k * 0.06).toFixed(2) + 's';
+      p.style.setProperty('--x', x.toFixed(0) + 'px'); p.style.setProperty('--y', (y - innerHeight * 0.0).toFixed(0) + 'px');
+      p.style.setProperty('--r', (((k * 37) % 9) - 4) + 'deg'); p.style.setProperty('--s', sc.toFixed(3));
+    });
+  }
+  function polaLimpiar() { polas.forEach(p => p.remove()); polas = []; enCollage = false; $('#fotos-show').classList.remove('collage'); }
   function fotosTick() {
     const a = music.status();
     if (!a || a.key !== 'fotos' || !(a.d > 0) || !fotosURLs.length) return;
-    const ini = (TRACKS.fotos.start || 0), fin = FCFG.fin != null ? +FCFG.fin : a.d, n = fotosURLs.length;
+    const ini = (TRACKS.fotos.start || 0), fin = (FCFG.fin != null ? +FCFG.fin : a.d) - COLLAGE, n = fotosURLs.length;
     const seg = Math.max(2.5, (fin - ini) / n), i = Math.max(0, Math.min(n - 1, Math.floor((a.t - ini) / seg)));
-    if (i !== fotosIdx) { fotosIdx = i; fotoPoner(i, seg); }
+    if (a.t < ini + seg * (polas.length - 1) - 1 || (enCollage && a.t < fin)) polaLimpiar();   // la canción volvió atrás: se arma de nuevo
+    while (polas.length <= i && !enCollage) polaPoner(polas.length);
+    if (!enCollage && a.t >= fin && polas.length === n) polaCollage();
   }
   function fotosShow(on) {
     if (on === fotosOn) return; fotosOn = on;
     $('#fotos-show').classList.toggle('on', on);
     clearInterval(fotosT);
-    if (on) { fotosIdx = -1; fotosT = setInterval(fotosTick, 200); }
-    else setTimeout(() => { if (!fotosOn) [...$('#fotos-show').children].forEach(c => { c.classList.remove('vis'); c.innerHTML = ''; }); }, 1800);
+    if (on) { polaLimpiar(); fotosT = setInterval(fotosTick, 200); }
+    else setTimeout(() => { if (!fotosOn) polaLimpiar(); }, 1800);
   }
   window.__fotosShow = fotosShow;
   /* Cuenta regresiva: suena el mp3 (desde/hasta), cada frase tiene su placa y los números 10…1 salen en un líder de película

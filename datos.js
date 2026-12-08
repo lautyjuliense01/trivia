@@ -144,10 +144,12 @@ window.TRIVIA = {
   musica: {
     previa:       { lista: ['sWMk8dwljFU', 'wuJIqmha2Hk'], nombre: 'Música de espera', credito: false },
                   // mientras llegan: los temas suenan uno tras otro, en rueda. No arranca sola: se lanza desde el celu (🎶 Música de espera).
-    fotos:        { id: '0S_fTDauV34', inicio: 0, nombre: 'Canción con fotos', credito: false },
-                  // la última de la espera, con las fotos en la tele. inicio: segundo de la canción en que arranca (y con él, las fotos).
+    fotos:        { archivo: 'cancion-fotos.mp3', id: '0S_fTDauV34', volumen: 0.69, recorte: [60.86, 210.18], inicio: 0, nombre: "You'll Be in My Heart (fotos)", credito: false },
+                  // la última de la espera, con las fotos en la tele. Suena desde el mp3 del repositorio (si no lo encuentra, desde YouTube y entera).
+                  // recorte: en el 1:00,9 salta al 3:30,2 (mismo acorde, medido en el audio) y termina con el final original: dura 1:47.
+                  // inicio: segundo (ya recortado) en que arranca. volumen 0.69 = emparejada con los otros mp3 (−15 LUFS).
                   //   Las fotos se eligen en la tele (📸 en su pantalla de inicio), desde una carpeta de esa compu: no se suben a ningún lado.
-                  //   Se reparten a lo largo de la canción, en orden de nombre de archivo (foto01, foto02…).
+                  //   Caen como polaroids, en orden de nombre de archivo (foto01, foto02…), y en los últimos segundos se acomodan todas juntas.
     cine:         { id: '6h2qMHjHGvo', nombre: 'Apertura de cine (Dolby Atmos)', inicio: 0, repetir: false, credito: false },   // completa (1:04), entra con la intro de estudio
     intro:        { id: 'zQdK6HLN2qI', nombre: 'Universal Pictures (100 años)' },
     presentacion: { id: '7EhnvUTkBZM', archivo: 'presentacion.mp3', volumen: 0.93, nombre: 'The Good, the Bad and the Ugly', inicio: 26.3, bucle: [67.65, 131.642], fundido: 0.15 },
@@ -240,6 +242,8 @@ window.TRIVIA = {
   /* Marcadores entre rondas: al terminar cada ronda, el celu pregunta si lo mostrás (con una ayuda de cómo viene la partida).
      false = como antes: el marcador sale siempre. El botón 🏆 sigue sirviendo para mostrarlo cuando quieras. */
   marcadoresOpcionales: true,
+  /* Fotos de la canción de espera: collage = segundos finales en que se acomodan todas juntas */
+  fotosEspera: { collage: 14 },
   /* Mezcla al pasar de un tema de YouTube a uno de archivo (ej.: premios → palabras de cierre), en ms */
   mezclaMs: 2200,
 
