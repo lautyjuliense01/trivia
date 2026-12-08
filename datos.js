@@ -8,6 +8,7 @@
 
 window.TRIVIA = {
   titulo: 'El Ticket Dorado',
+  estilo: 'clasico',              // diseño: 'moderno' (estilo TV, como el logo nuevo) o 'clasico' (teatro: letras con serifa y marcos dorados, el de antes)
   premio: 'el ticket dorado',     // lo que se lleva el ganador ("¿Quién se llevará el ticket dorado?")
   edicion: 'Edición Bioingeniería 2026',
 
