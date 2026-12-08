@@ -145,7 +145,7 @@ window.TRIVIA = {
     previa:       { lista: ['sWMk8dwljFU', 'wuJIqmha2Hk'], nombre: 'Música de espera', credito: false },
                   // mientras llegan: los temas suenan uno tras otro, en rueda. No arranca sola: se lanza desde el celu (🎶 Música de espera).
     fotos:        { archivo: 'cancion-fotos.mp3', id: '0S_fTDauV34', volumen: 0.54, repetir: false, nombre: "You'll Be in My Heart (fotos)", credito: false },
-                  // la última de la espera, entera y sin cortes. Suena desde el mp3 del repositorio (si no lo encuentra, desde YouTube).
+                  // después de los créditos finales, entera y sin cortes: lo último del show. Suena desde el mp3 del repositorio (si no lo encuentra, desde YouTube).
                   //   Las fotos se eligen en la tele (📸 en su pantalla de inicio), desde una carpeta de esa compu: no se suben a ningún lado.
                   //   Caen como polaroids, en orden de nombre de archivo (foto01, foto02…). Los tiempos van en fotosEspera.
     cine:         { id: '6h2qMHjHGvo', nombre: 'Apertura de cine (Dolby Atmos)', inicio: 0, repetir: false, credito: false },   // completa (1:04), entra con la intro de estudio
@@ -305,6 +305,7 @@ window.TRIVIA = {
     premios: 'premios',
     gracias: 'gracias',       // tus palabras de cierre
     cierre: 'cierre',
+    fotos: 'fotos',           // después de los créditos: la canción con las fotos del año
   },
 
   /* Intro: milisegundo de la fanfarria en que aparece el título (con Universal, el 15) */
@@ -404,6 +405,7 @@ window.TRIVIA = {
     premios: 'fotos',        // luz fuerte para sacar fotos
     gracias: 'gracias',
     cierre: 'ambiente',      // durante los créditos; cuando termina el rodillo vuelve la luz de sala (look 'sala')
+    fotos: 'ambiente',       // fotos del año: luz cálida y tenue para ver la tele
   },
 
   /* Velocidad de las escenas de las luces: segundos por cada punto de velocidad de Tuya (calibrado con la tira: velocidad 5 ≈ 6 s).
@@ -622,13 +624,16 @@ window.TRIVIA = {
   /* ---------- Desempates (aproximación) ----------
      Hay desempate en CUALQUIER puesto empatado, porque el puesto define el orden para elegir premios.
      Las preguntas se usan en orden: la primera en el primer desempate que se juegue, la segunda en el segundo, etc.
-     · 1° sin empate: primero el ganador y después los desempates, del puesto más bajo al más alto.
-     · 1° empatado: primero los de más abajo, al final el del 1° y después el ganador.
-     · Si en un desempate dos quedan igual de cerca, se juega otro solo entre ellos (por eso conviene tener de reserva:
-       con 5 jugadores puede haber 2 empates de entrada, más los que vuelvan a empatar).
+     · Antes de anunciar al ganador: los empates que no tocan el 2° (del puesto más bajo al más alto) y, si hay, el del 1° (lo define).
+     · Después de anunciar al ganador: los que tocan el 2° (ej.: 2°–3°, o dos que quedan empatados en el 2° tras el desempate del 1°).
+     · Una sola pregunta ordena a todos los empatados (triple, cuádruple…) por cercanía. Si dos quedan exactamente igual de cerca,
+       escriben otro número y se carga de nuevo en ese mismo desempate (no se gasta otra pregunta).
      Los que no hacen falta se saltean solos. */
   desempates: [
     { texto: '¿Cuántas marcas distintas de equipos tenemos activas?', respuesta: 302,
       nota: 'Más de 300 marcas para 1755 equipos.' },
+    // ⚠️ Falta el dato (tabla de equipos de GLPI). Para activarla: poné el número en respuesta y sacale las dos barras a las dos líneas.
+    // { texto: '¿Cuántos modelos distintos de equipos tenemos activos?', respuesta: 0,
+    //   nota: 'Tabla de equipos de GLPI.' },
   ],
 };

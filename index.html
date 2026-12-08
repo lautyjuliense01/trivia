@@ -1425,7 +1425,7 @@ body{background:
 <script>
 (() => {
 'use strict';
-const VERSION = 'v97 · 07/12 23:55';
+const VERSION = 'v99 · 08/12 00:25';
 const D = window.TRIVIA;
 D.rondas = (D.rondas || []).filter(r => r && r.activa !== false && (r.preguntas || []).length);   // activa: false = la ronda no se juega
 // respuesta: 'version' en datos.js = cuántas versiones del programa se hicieron (sale solo de VERSION: v97 → 97)
@@ -3272,8 +3272,8 @@ function buildScript() {
     if (ri < D.rondas.length - 1) s.push({ k: 'marcador', r: ri, label: `Marcador tras ronda ${ri + 1}` });
   });
   s.push({ k: 'cuenta', label: 'Cuenta final (del último hacia arriba; se saltea si no hay nada para revelar)' });
-  // Desempates en cualquier puesto (definen el orden para elegir premios). Si el 1° no está empatado, primero el ganador
-  // y después los desempates; si el 1° está empatado, los desempates van antes y el ganador queda para el final.
+  // Desempates en cualquier puesto (definen el orden para elegir premios). Antes del ganador: los que no tocan el 2°
+  // (y el del 1°, que lo define). Después del ganador: los que tocan el 2°. El orden real lo decide planFinal.
   // Siempre del desempate más bajo al más alto. Los que no hacen falta se saltean solos.
   // Lugar del ganador: g = cuántos desempates se juegan antes de anunciarlo (lo decide planFinal según el marcador).
   //   Ganador · D1 · Ganador · D2 · Ganador … : de todos esos "Ganador" se usa uno solo y los desempates que no hacen falta se saltean.
@@ -3284,6 +3284,7 @@ function buildScript() {
   s.push({ k: 'premios', label: 'Entrega de premios' });
   if (D.gracias !== false) s.push({ k: 'gracias', label: 'Palabras de cierre (agradecimiento)' });
   s.push({ k: 'cierre', label: 'Cierre: créditos finales' });
+  if (D.musica && D.musica.fotos) s.push({ k: 'fotos', label: 'Fotos del año (con canción)' });
   return s;
 }
 const SCRIPT = buildScript();
@@ -3375,25 +3376,26 @@ function planFinal(results) {
   results = results || {};
   let groups = rankGroups(results).map(g => ({ ...g }));
   const ties = [], M = DESEMPATES.length;
-  let pre = groups[0] && groups[0].players.length > 1 ? null : 0;
+  // Orden: antes del ganador, los empates que no tocan el 2° (del más bajo al más alto; el del 1°, si hay, al final porque define al ganador).
+  //        Después del ganador, los que tocan el 2° (ej.: 2°–3°, o los que quedan empatados en el 2° tras el desempate del 1°).
   const desc = arr => arr.sort((a, b) => b.pos - a.pos);
-  let queue = desc(groups.filter(g => g.players.length > 1)), post = [], j = 0, pend = false;
-  while (queue.length || post.length) {
-    if (!queue.length) { queue = desc(post); post = []; }
+  const empates = groups.filter(g => g.players.length > 1);
+  let queue = desc(empates.filter(g => g.pos !== 2)), post = desc(empates.filter(g => g.pos === 2)), j = 0, pend = false, pre = null, fase = 0;
+  while (true) {
+    if (!queue.length) {
+      if (fase === 0) { pre = j; fase = 1; queue = desc(post); post = []; }   // acá se anuncia al ganador
+      if (!queue.length) break;
+    }
     if (j >= M) break;
     const G = queue.shift();
     ties.push({ j, pos: G.pos, players: G.players.slice(), score: G.score, again: !!G.again });
     const sub = splitTie(G, j, results);
     j++;
     if (!sub) { pend = true; break; }   // este desempate todavía no se jugó: lo que sigue depende de él
+    // dos (o más) quedaron igual de cerca: escriben otro número y se carga de nuevo en este mismo desempate
+    if (sub.some(x => x.players.length > 1)) { pend = true; break; }
     const i = groups.findIndex(x => x.pos === G.pos);
     groups.splice(i, 1, ...sub);
-    const res = sub.filter(x => x.players.length > 1).map(x => ({ ...x, again: true }));
-    if (G.pos === 1) {
-      const top = res.find(x => x.pos === 1);
-      if (top) queue.unshift(top); else if (pre === null) pre = j;
-      post.push(...res.filter(x => x.pos !== 1));
-    } else queue.unshift(...desc(res));
   }
   if (pre === null && !pend) pre = j;   // no quedan preguntas: el ganador sale igual (comparten el 1°)
   const falta = pend ? [] : [...queue, ...post].map(g => ({ pos: g.pos, players: g.players.slice(), score: g.score }));
@@ -5249,7 +5251,7 @@ function initScreen() {
     if (st.slide !== revLocal) revLocal = null;
     const sl = SCRIPT[st.slide] || SCRIPT[0];
     const changed = st.slide !== cur.slide;
-    if (window.__fotosShow) window.__fotosShow(sl.k === 'previa' && st.manual === 'fotos');
+    if (window.__fotosShow) window.__fotosShow(sl.k === 'fotos');
     ritmoSt = st.ritmo || null;
     aplicarBucleAj(st);
     calibSet(!!st.calib && sl.k === 'presentador');
@@ -5587,6 +5589,9 @@ function initScreen() {
         <div class="gr-s">${esc(G.texto || 'por otro año increíble')}</div>
         ${G.foto ? `<div class="gr-foto"><img src="${esc(G.foto)}" alt=""></div>` : `<div class="gr-team">${P.map((p, i) => `<div class="gr-p" style="animation-delay:${1.6 + i * 0.35}s"><div class="gr-n">${esc(p.nombre)}</div></div>`).join('<i class="gr-sep">◆</i>')}</div>`}
         <div class="cf-dust on">${Array.from({ length: 30 }, () => `<i style="left:${(Math.random() * 100).toFixed(1)}%;animation-delay:${(Math.random() * 8).toFixed(2)}s;animation-duration:${(7 + Math.random() * 6).toFixed(2)}s"></i>`).join('')}</div></div>`;
+    } else if (sl.k === 'fotos') {
+      // hasta que entran las fotos: el cartel del show, tenue
+      h = `<div class="v enter" style="opacity:.6"><div class="marquee" style="display:inline-block"><div class="edition">${esc(D.edicion)}</div><h1 class="script" style="font-size:clamp(70px,11vw,150px);margin:0;line-height:.95">${esc(D.titulo)}</h1></div></div>`;
     } else if (sl.k === 'cierre') {
       const musica = [...new Set(Object.entries(TRACKS).filter(([k, t]) => t.credito && !/^voz/i.test(t.name) && !/definir/i.test(t.name) && !k.startsWith('pista')).map(([, t]) => t.name))];
       const blocks = (D.cierre && D.cierre.bloques) || [
@@ -5750,7 +5755,7 @@ function initScreen() {
       if (orden) return rows.map(r => {   // desempate: el puesto en que queda cada uno (⚔️ si quedaron igual de cerca)
         const o = orden.find(x => x.players.includes(r.p)), d = Math.abs(r.n - q.respuesta), dif = r.n - q.respuesta;
         return `<div class="res ${o && o.pos === tg.pos && o.players.length === 1 ? 'win' : ''} ${d === 0 ? 'exacto' : ''}"><span><i class="res-pos">${o ? o.pos + '°' : ''}${o && o.players.length > 1 ? ' ⚔️' : ''}</i>${esc(P[r.p].nombre)}</span><span class="rd">${d === 0 ? '¡exacto!' : (dif > 0 ? '+' : '−') + fmtNum(Math.round(d * 100) / 100)}</span></div>`;
-      }).join('') + (orden.some(o => o.players.length > 1) ? '<div class="res-again">Siguen empatados: va otro desempate</div>' : '');
+      }).join('') + (orden.some(o => o.players.length > 1) ? '<div class="res-again">Quedaron igual de cerca: escriben otro número</div>' : '');
       return rows.map(r => {
         const w = win.includes(r.p), d = Math.abs(r.n - q.respuesta);
         const dif = r.n - q.respuesta;   // en la tele, solo la diferencia con la respuesta (ni lo que dijo ni los puntos)
@@ -7066,6 +7071,7 @@ function initControl() {
         <div class="mini-score">${pl.groups.map(g => `<span>${g.pos}° ${g.players.map(x => esc(P[x].nombre)).join(', ')}${g.players.length > 1 ? ' ⚔️' : ''}</span><b>${fmtPts(g.score)}</b>`).join('')}</div>
         ${pl.falta.length ? `<p class="warn-big">⚠️ Empate sin pregunta de desempate: ${pl.falta.map(g => posTxt(g) + ' (' + g.players.map(i => esc(P[i].nombre)).join(', ') + ')').join('; ')}. Lo definen entre ellos (o agregá preguntas en datos.js).</p>` : ''}`; }
     else if (sl.k === 'gracias') h = `<div class="now-title">🙏 Tus palabras de cierre</div><p class="muted">Suena ${esc(TRACKS.gracias ? TRACKS.gracias.name : 'la música de cierre')} más bajo para que hables encima. En la tele: el logo, "Gracias" y el equipo. Cuando termines, tocá Siguiente para los créditos.</p>`;
+    else if (sl.k === 'fotos') h = `${fotosTele === 0 ? '<p class="warn-big">⚠️ La tele no tiene fotos: elegí la carpeta en su pantalla de inicio (botón 📸).</p>' : ''}<div class="now-title">📸 Fotos del año</div><p class="muted">Suena ${esc(TRACKS.fotos ? TRACKS.fotos.name : 'la canción')} entera. Las fotos ${fotosTele ? `(${fotosTele})` : ''} entran a los ${mmss((D.fotosEspera || {}).desde || 0)} y en ${mmss((D.fotosEspera || {}).hasta || 0)} se acomodan todas juntas hasta el final. Es lo último del show.</p>`;
     else if (sl.k === 'cierre') h = `<div class="now-title">Créditos finales</div><p class="muted">Créditos que suben como en el cine, con la música de cierre y luz ambiente.</p>`;
     else if (sl.k === 'previa') h = `${CORTO && CORTO.local && cortoTele === false ? '<p class="warn-big">⚠️ Falta elegir el video del corto en la tele (botón 🎞️ en su pantalla de inicio).</p>' : ''}<div class="now-title">Previa</div><p class="muted">No adelanta nada del show. Elegí cómo se ve la tele:</p>
       <div class="players">${[['apagado', '⬛ Tele apagada'], ['hipnotico', '🌀 Hipnótica'], ['polvo', '✨ Polvo de luz']].map(([v, t]) => `<button class="pbtn ${(S.previaModo || 'apagado') === v ? 'on' : ''}" data-pm="${v}">${t}</button>`).join('')}</div>
@@ -7152,9 +7158,9 @@ function initControl() {
       const ans = q.tipo === 'opciones' && q.opciones && q.opciones.length ? (q.correctas || []).map(i => q.opciones[i]).join(' / ') : (q.tipo === 'aprox' ? fmtNum(q.respuesta) : q.respuesta);
       let tieInfo = '';
       if (sl.k === 'desempate') { const g = tieSlot(sl, S.results), t = g ? g.players : [], quedan = DESEMPATES.length - (sl.s || 0) - 1;
-        tieInfo = `<p class="muted">${g && g.again ? '<b>Siguen empatados.</b> ' : ''}Desempate <b>${g ? desTxt(g) : '?'}</b> (${g ? fmtPts(g.score) : '?'} pts). Juegan: <b>${t.map(i => esc(P[i].nombre)).join(', ')}</b>.
-          El más cerca queda adelante${t.length > 2 ? ' y el resto se ordena por cercanía' : ''}; el que no escribió nada queda atrás. Si dos quedan igual de cerca, sigue otro desempate solo entre ellos
-          (${quedan > 0 ? `quedan ${quedan} pregunta${quedan > 1 ? 's' : ''} de reserva` : '⚠️ no quedan más preguntas: comparten el puesto'}).${g && g.pos === 1 ? ' El resultado no sale en la tele: se ve con el ganador.' : ''}</p>`; }
+        const iguales = g ? (splitTie(g, sl.s || 0, S.results) || []).filter(x => x.players.length > 1) : [];
+        tieInfo = `${iguales.length ? `<p class="warn-big">⚖️ ${iguales.map(x => x.players.map(i => esc(P[i].nombre)).join(' y ')).join('; ')} quedaron igual de cerca: que escriban otro número y cargalo de nuevo acá.</p>` : ''}<p class="muted">Desempate <b>${g ? desTxt(g) : '?'}</b> (${g ? fmtPts(g.score) : '?'} pts). Juegan: <b>${t.map(i => esc(P[i].nombre)).join(', ')}</b>.
+          Una sola pregunta los ordena a todos: el más cerca queda adelante${t.length > 2 ? ' y el resto por cercanía' : ''}; el que no escribió nada queda atrás.${g && g.pos === 1 ? ' El resultado no sale en la tele: se ve con el ganador.' : ''}</p>`; }
       else if (q.tipo === 'pixel') { const N = pixNiveles(q), pp = pixPuntos(q), i = Math.min(N.length - 1, +((S.pix || {})[sl.id] || 0));
         tieInfo = `<p class="muted">Vale según el nivel: ${pp.map((p, k) => `${k + 1}° = <b>${fmtPts(p)}</b>`).join(' · ')}.<br>
           <b>En cada nivel:</b> "¿Alguien se anima?" → el que quiere escribe y da vuelta la pizarra → las mirás. Si alguno acertó, lo marcás abajo y tocás 🎯. Si nadie, Siguiente y se aclara. El que erró, queda afuera de esta foto.</p>
@@ -7214,7 +7220,6 @@ function initControl() {
     body.querySelectorAll('[data-pm]').forEach(b => b.addEventListener('click', () => { S.previaModo = b.dataset.pm; commit(); }));
     const ss = body.querySelector('#seq-start'); if (ss) ss.addEventListener('click', startPrevia);
     const e1 = body.querySelector('#esp-ini'); if (e1) e1.addEventListener('click', startEspera);
-    const e2 = body.querySelector('#esp-fotos'); if (e2) e2.addEventListener('click', startFotos);
     const bqd = body.querySelector('details.bq'); if (bqd) bqd.addEventListener('toggle', () => { bucleOpen = bqd.open; });
     body.querySelectorAll('[data-bq]').forEach(btn => btn.addEventListener('click', () => {
       const bk = bucleKeyOf(S); if (!bk) return;
@@ -7370,30 +7375,24 @@ function initControl() {
   /* Antes de la previa: música de espera (temas en rueda) → canción con fotos → Hold the Line (startPrevia).
      Automático: cada paso pasa solo al terminar el tema, con aviso y freno · Manual: los lanzás con los botones. */
   function esperaHTML() {
-    if (!TRACKS.previa && !TRACKS.fotos) return '';
-    const fase = S.manual === 'fotos' ? 2 : S.manual === 'previa' ? 1 : S.manual ? 3 : 0;
+    if (!TRACKS.previa) return '';
+    const fase = S.manual === 'previa' ? 1 : S.manual ? 3 : 0;
     const paso = (n, t, id, extra = '') => `<button class="pbtn ${fase === n ? 'on' : ''}" id="${id}" style="text-align:left">${fase > n ? '✓ ' : fase === n ? '♪ ' : ''}${t}${extra}</button>`;
     const nL = TRACKS.previa && TRACKS.previa.lista ? TRACKS.previa.lista.length : 1;
     return `<div class="players" style="grid-template-columns:1fr;margin:8px 0 4px">
       ${TRACKS.previa ? paso(1, `🎶 Música de espera <small class="muted">(${nL} temas en rueda)</small>`, 'esp-ini') : ''}
-      ${TRACKS.fotos ? paso(2, `📸 ${esc(TRACKS.fotos.name)} <small class="muted">${fotosTele ? `(${fotosTele} fotos)` : ''}</small>`, 'esp-fotos') : ''}</div>
-      ${TRACKS.fotos && fotosTele === 0 ? '<p class="warn-big">⚠️ La tele no tiene fotos: elegí la carpeta en su pantalla de inicio (botón 📸).</p>' : ''}
-      <p class="muted" style="margin:4px 0 0">${S.auto !== false ? '🤖 Automático: al terminar cada tema pasa al siguiente paso, con aviso y «✋ Frenar acá» (frenado, la música de espera sigue en rueda).' : '✋ Manual: cada paso lo lanzás vos con su botón.'}</p>`;
+      </div>
+      <p class="muted" style="margin:4px 0 0">${S.auto !== false ? '🤖 Automático: al terminar el último tema de la rueda pasa a la previa, con aviso y «✋ Frenar acá» (frenado, la música de espera sigue en rueda).' : '✋ Manual: la previa la lanzás vos con su botón.'}</p>`;
   }
   function esperaVol() {
     const ini = (PREVIA && PREVIA.inicio) || {};
     if (ini.volumen != null && !S.volListo) { S.vol = ini.volumen; S.volListo = true; $('#set-vol').value = S.vol; $('#set-vol-v').textContent = S.vol; if (link) link.send({ type: 'vol', v: S.vol }); }
   }
   function startEspera() {
-    if (!TRACKS.previa) return startFotos();
+    if (!TRACKS.previa) return startPrevia();
     esperaVol(); cancelarPaso(); S.manual = 'previa'; S.desde = null; commit();
     seq = S.auto !== false ? { phase: 'espera', pending: false } : null;
     log('🎶 Música de espera', 'o'); renderControl();
-  }
-  function startFotos() {
-    esperaVol(); cancelarPaso(); S.manual = 'fotos'; S.desde = null; commit();
-    seq = S.auto !== false ? { phase: 'fotos', pending: false } : null;
-    log('📸 Canción con fotos', 'o'); renderControl();
   }
   function startPrevia() {
     if (!PREVIA) return;
@@ -7551,13 +7550,10 @@ function initControl() {
       return;
     }
     golpeRespaldo(a);
-    if (seq && !seq.pending && (seq.phase === 'espera' || seq.phase === 'fotos') && SCRIPT[S.slide].k === 'previa' && a && a.d > 0) {
+    if (seq && !seq.pending && seq.phase === 'espera' && SCRIPT[S.slide].k === 'previa' && a && a.d > 0) {
       const aviso = (PREVIA && PREVIA.avisoSeg) || 8;
       // espera: cuando suena el último tema de la rueda y está por terminar → la canción con fotos (frenado: la rueda sigue)
       if (seq.phase === 'espera' && a.key === 'previa' && (a.li == null || a.li === a.n - 1) && a.t >= a.d - 1.5 - aviso)
-        armAuto(TRACKS.fotos ? '📸 ' + TRACKS.fotos.name : '🎸 Previa', Math.max(1, a.d - 1.5 - a.t), () => TRACKS.fotos ? startFotos() : startPrevia());
-      // fotos: al terminar la canción → Hold the Line con su secuencia (frenado: la canción vuelve a empezar)
-      else if (seq.phase === 'fotos' && a.key === 'fotos' && a.t >= a.d - 1.5 - aviso)
         armAuto('🎸 ' + ((TRACKS.pista0 || {}).name || 'Previa'), Math.max(1, a.d - 1.5 - a.t), () => startPrevia());
       return;
     }
