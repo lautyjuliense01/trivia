@@ -1528,7 +1528,7 @@ body{background:
 <script>
 (() => {
 'use strict';
-const VERSION = 'v112 · 08/12 21:50';
+const VERSION = 'v113 · 08/12 22:00';
 const D = window.TRIVIA;
 D.rondas = (D.rondas || []).filter(r => r && r.activa !== false && (r.preguntas || []).length);   // activa: false = la ronda no se juega
 // respuesta: 'version' en datos.js = cuántas versiones del programa se hicieron (sale solo de VERSION: v97 → 97)
@@ -5314,9 +5314,9 @@ function initScreen() {
   let lucesOK = null;
   const link = createLink(code, 'screen', msg => {
     if (msg.type === 'luzLocal') {   // orden de luz del celu → programa local de luces en esta compu
-      const ctrl = new AbortController(), to = setTimeout(() => ctrl.abort(), 3000);
+      const ctrl = new AbortController(), to = setTimeout(() => ctrl.abort(), 3000), tf = performance.now();
       fetch(LUCES_LOCAL + msg.path, { method: msg.method || 'GET', headers: { 'Content-Type': 'application/json' }, body: msg.body || undefined, signal: ctrl.signal })
-        .then(r => r.json()).then(j => { lucesOK = true; link.send({ ...j, type: 'luzLocalRes', rid: msg.rid }); })
+        .then(r => r.json()).then(j => { lucesOK = true; link.send({ ...j, tvMs: Math.round(performance.now() - tf), type: 'luzLocalRes', rid: msg.rid }); })
         .catch(e => { lucesOK = false; link.send({ type: 'luzLocalRes', rid: msg.rid, ok: false, error: e.name === 'AbortError' ? 'luces.py no respondió' : 'la tele no encuentra luces.py (¿está abierto?)' }); })
         .finally(() => clearTimeout(to));
       return;
@@ -6790,13 +6790,14 @@ function initControl() {
   $('#ty-test').addEventListener('click', async () => {
     store.set('ty_url', tyUrl.value.trim()); store.set('ty_key', tyKey.value.trim());
     if (!tuyaReady()) { log('Cargá la dirección del intermediario y la clave', 'e'); return; }
-    const t0 = performance.now();
     try {
       for (const lamp of LAMP_NAMES) {
         try {
+          const t0 = performance.now();   // cada lámpara por separado (antes se sumaba la anterior)
           const j = await tuyaFetch('/estado' + (LAMPS[lamp] ? '?device=' + encodeURIComponent(LAMPS[lamp]) : ''));
-          const st = Object.fromEntries((j.result || []).map(x => [x.code, x.value]));
-          log(`Tuya OK · ${lamp} (${Math.round(performance.now() - t0)} ms) · ${st.switch_led ? 'encendida' : 'apagada'} · modo ${st.work_mode || '?'}`, 'o');
+          const st = Object.fromEntries((j.result || []).map(x => [x.code, x.value])), tot = Math.round(performance.now() - t0);
+          const det = j.tvMs != null ? ` = ${Math.max(0, tot - j.tvMs)} ms de red celu↔tele (ida y vuelta) + ${j.tvMs} ms tele↔lámpara (leer el estado, más lento que una orden)` : '';
+          log(`Tuya OK · ${lamp}: ${tot} ms${det} · ${st.switch_led ? 'encendida' : 'apagada'} · modo ${st.work_mode || '?'}`, 'o');
         } catch (e) { log(`Tuya · ${lamp}: ${e.message}`, 'e'); }
       }
     } catch (e) { log('Tuya: ' + e.message, 'e'); }
