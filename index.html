@@ -527,12 +527,12 @@ img.foto-byn{filter:grayscale(1) contrast(1.15)}
 
 /* v115: pantalla de espera "Gala" (reemplaza a la hipnótica): marco art déco, luz de escenario que respira, el ticket al centro,
    frases que se suceden y motas doradas que suben. Solo CSS con transform y opacidad: no traba ni en una compu modesta. */
-.gala{position:absolute;inset:0;overflow:hidden;background:radial-gradient(ellipse 120% 90% at 50% 115%,#2a1c08 0%,#120d07 38%,#07070b 70%,#040406 100%);opacity:0;animation:galaIn 3.5s ease forwards}
+.gala{position:absolute;inset:0;overflow:hidden;background:#050507;opacity:0;animation:galaIn 3.5s ease forwards}
 @keyframes galaIn{to{opacity:1}}
-.gala-rays{position:absolute;left:-30%;right:-30%;bottom:-8%;height:115%;background:repeating-conic-gradient(from -90deg at 50% 100%,rgba(232,196,104,.10) 0deg 1.4deg,transparent 1.4deg 7.5deg);
-  -webkit-mask-image:radial-gradient(ellipse 55% 75% at 50% 100%,#000 0%,rgba(0,0,0,.55) 45%,transparent 78%);mask-image:radial-gradient(ellipse 55% 75% at 50% 100%,#000 0%,rgba(0,0,0,.55) 45%,transparent 78%);
-  animation:galaBreath 9s ease-in-out infinite}
-.gala-glow{position:absolute;left:15%;right:15%;bottom:-25%;height:70%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,196,92,.30),rgba(255,170,60,.10) 55%,transparent);animation:galaBreath 7s ease-in-out infinite}
+/* v116: el fondo se dibuja una sola vez en lienzos con tramado (dithering): los degradados de CSS en la tele se veían como anillos */
+.gala-cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.gala-cv.luz{animation:galaBreath 8s ease-in-out infinite;will-change:opacity}
+@keyframes galaBreath{0%,100%{opacity:.45}50%{opacity:1}}
 @keyframes galaBreath{0%,100%{opacity:.55}50%{opacity:1}}
 .gala-frame{position:absolute;inset:4.5vh 3.2vw;border:1px solid rgba(214,178,96,.55);opacity:0;animation:galaFrame 3s 1s ease forwards}
 .gala-frame::after{content:'';position:absolute;inset:9px;border:1px solid rgba(214,178,96,.28)}
@@ -549,7 +549,6 @@ img.foto-byn{filter:grayscale(1) contrast(1.15)}
 .gala-top::after{background:linear-gradient(90deg,rgba(232,205,140,.8),transparent)}
 .gala-logo{position:relative;opacity:0;animation:galaUp 3s 1.4s ease forwards}
 .gala-logo .deco-logo{width:min(48vw,700px)}
-.gala-logo::before{content:'';position:absolute;inset:-18% -12%;background:radial-gradient(closest-side,rgba(255,206,110,.22),transparent);animation:galaBreath 5s ease-in-out infinite;z-index:-1}
 .gala-line{width:min(26vw,380px);height:1px;background:linear-gradient(90deg,transparent,rgba(232,205,140,.9),transparent);transform:scaleX(0);animation:galaLine 2.4s 3s cubic-bezier(.2,.8,.2,1) forwards}
 @keyframes galaLine{to{transform:scaleX(1)}}
 .gala-frases{position:relative;height:clamp(34px,4.6vw,70px);width:90vw}
@@ -1346,6 +1345,28 @@ body{background:
 
 .deco-logo.host{width:min(70vw,1000px)}
 .intro-title .deco-logo,.tit-in .deco-logo{width:min(72vw,1050px)}
+
+/* v118: que todo entre en la tele aunque la ventana sea más baja de lo esperado (tamaños atados también al alto, no solo al ancho) */
+.v-round .script{font-size:clamp(48px,min(11vw,19vh),160px)!important}
+.v-round .marquee{padding:min(40px,4.5vh) min(80px,6vw)!important}
+.round-num{margin-bottom:min(22px,2.4vh)!important}
+.round-sub{margin-top:min(36px,4vh)!important}
+.round-rules{margin-top:min(40px,3.5vh)!important}
+.round-rules li{font-size:clamp(14px,min(1.9vw,3.6vh),32px)!important;margin:.4em 0!important}
+/* Foto pixelada: encabezado más chico, foto más grande y la respuesta chiquita sobre el pie de la foto (antes quedaba debajo, fuera de la pantalla) */
+.v-q.is-pix .q-head{margin-bottom:0}
+.v-q.is-pix .q-num{font-size:clamp(46px,min(7vw,11vh),120px)!important}
+.v-q.is-pix .q-round{font-size:clamp(10px,min(1.1vw,1.9vh),16px)!important}
+.v-q.is-pix .q-text{font-size:clamp(22px,min(3.2vw,5.6vh),52px)!important;margin-top:2px!important}
+.v-q.is-pix .pix{max-height:calc(100vh - min(13vw,22vh) - min(4vw,8vh) - 70px);max-width:min(80vw,1200px)}
+.v-q.is-pix .pix-wrap{margin-top:min(10px,1.2vh)}
+.v-q.is-pix .pix-ans{position:absolute;left:0;right:0;bottom:calc(1.3em + 16px);display:flex;justify-content:center;pointer-events:none;font-size:clamp(14px,1.4vw,22px)}
+.v-q.is-pix .pix-ans .ticket.ans{margin:0!important;padding:min(8px,1vh) clamp(18px,2vw,34px) min(10px,1.2vh)!important;max-width:calc(100% - 30px);box-shadow:0 6px 24px rgba(0,0,0,.6)}
+.v-q.is-pix .pix-ans .ticket.ans::before,.v-q.is-pix .pix-ans .ticket.ans::after{display:none}
+.v-q.is-pix .pix-ans .ans-eye{font-size:clamp(8px,min(.8vw,1.4vh),12px)}
+.v-q.is-pix .pix-ans .ans-v{font-size:clamp(14px,min(1.8vw,3.3vh),32px)!important;letter-spacing:.03em;white-space:normal;text-align:center}
+.v-q.is-pix.s-revelado .pix-niv{visibility:hidden}
+.v-q.is-pix .q-results{position:absolute;left:0;right:0;bottom:min(10px,1.5vh);margin:0;gap:8px;transform:scale(.85);transform-origin:50% 100%}
 </style>
 </head>
 <body>
@@ -1424,6 +1445,7 @@ body{background:
     <div class="row mus-ctl"><button class="pbtn" data-med="seek" data-v="-10">⏪ 10 s</button><button class="pbtn" data-med="toggle">⏯</button><button class="pbtn" data-med="seek" data-v="10">10 s ⏩</button></div>
     <div class="row mus-vol"><span class="muted">🔊</span><input type="range" id="set-vol" min="0" max="100" step="1" aria-label="Volumen de la música"><b id="set-vol-v"></b></div>
     <div class="muted" id="mus-fx" style="margin-top:4px"></div>
+    <div class="muted" id="mus-tele" hidden style="margin-top:4px;font-size:13px"></div>
     <div id="mus-faltan" hidden style="margin-top:6px;color:#ff8a7a;font-size:13px"></div>
   </div>
 
@@ -1459,7 +1481,7 @@ body{background:
     <div class="row" style="margin-top:8px"><button class="btn ghost small" id="pista-auto">↩ Automático</button><button class="btn ghost small" id="pista-stop">⏹ Silencio</button></div>
   </details>
 
-  <details class="card" id="espejo-card" style="padding:10px 14px"><summary style="cursor:pointer;font-weight:700">📺 Ver la tele en el celu</summary><div id="espejo-wrap"></div><p class="muted" style="font-size:12px;margin-top:6px">Es una copia sin sonido: los textos atados a la música pueden ir unos segundos corridos. Cerralo para ahorrar batería.</p></details>
+  <details class="card" id="espejo-card" style="padding:10px 14px"><summary style="cursor:pointer;font-weight:700">📺 Ver la tele en el celu</summary><div id="espejo-wrap"></div><p class="muted" style="font-size:12px;margin-top:6px">Es una <b>copia aproximada</b> que se arma en el celu: no tiene la música ni el video del corto, así que lo que depende de ellos (el corto, los textos atados a la música) acá no se ve igual. Lo que muestra la tele de verdad está arriba, en <b>📺 En la tele</b>. Cerralo para ahorrar batería.</p></details>
   <details class="card">
     <summary>Índice (saltar a cualquier momento)</summary>
     <div class="idx-list" id="idx-list"></div>
@@ -1559,7 +1581,7 @@ body{background:
 <script>
 (() => {
 'use strict';
-const VERSION = 'v115 · 08/12 23:00';
+const VERSION = 'v118 · 09/12 00:15';
 const D = window.TRIVIA;
 D.rondas = (D.rondas || []).filter(r => r && r.activa !== false && (r.preguntas || []).length);   // activa: false = la ronda no se juega
 // respuesta: 'version' en datos.js = cuántas versiones del programa se hicieron (sale solo de VERSION: v97 → 97)
@@ -1767,6 +1789,7 @@ function createMusic(containerId, tracks, onLabel, onMutedBlock, onEnded, conApo
         },
         onError: e => {
           if (e.target && e.target !== player) return;
+          if (F && current === F.key) return;   // suena un archivo: un error del video que se estaba apagando no importa
           if (current && tracks[current].lista && (tracks[current].saltos = (tracks[current].saltos || 0) + 1) < tracks[current].lista.length) {   // en una lista, el que falla se saltea
             log(`YouTube no reproduce un tema de «${tracks[current].name}»: paso al siguiente`, 'e'); listaNext(current); return;
           }
@@ -1793,6 +1816,10 @@ function createMusic(containerId, tracks, onLabel, onMutedBlock, onEnded, conApo
   // eventos del reproductor principal (después de un intercambio del bucle, puede ser cualquiera de los dos)
   function stateHandler(e) {
     if (e.target && player && e.target !== player) return;   // el reproductor de apoyo del bucle no manda
+    // v117: si suena un tema de ARCHIVO, lo que haga YouTube no cuenta. Era EL bug del reinicio de tu entrada: la fanfarria (YouTube)
+    // terminaba mientras ya sonaba tu tema (mp3); ese "terminó" se tomaba como si hubiera terminado tu tema, el reproductor lo daba
+    // por terminado y, en el golpe, lo volvía a arrancar de cero.
+    if (F && current === F.key) return;
     if (e.data === S().ENDED && current) {
       if (tracks[current].loop === false) { const k = current; current = null; onLabel && onLabel('Música: —'); if (onEnded) { try { onEnded(k); } catch {} } }
       else if (tracks[current].lista) { if (!(tracks[current].fin && (tracks[current].li || 0) === tracks[current].lista.length - 1)) listaNext(current); }   // fin: ya viene Hold the Line, no vuelve a empezar la rueda
@@ -1986,6 +2013,7 @@ function createMusic(containerId, tracks, onLabel, onMutedBlock, onEnded, conApo
     playGen++; retried = null;
     if (lentTo) { const f = lentTo; lentTo = null; try { f(); } catch {} }   // estaba prestado al bucle: lo recupera
     const gen0 = playGen;
+    if (!opts.restart && F && F.key === key && !F.paused && !F.killed) { current = key; return; }   // ya suena ese mismo archivo: nunca lo reinicia
     if (current === key && !opts.restart && (F ? !F.paused : (ready && player.getPlayerState() === S().PLAYING))) return;
     if (F) {   // venía sonando un tema de archivo
       if (opts.xfade > 0) { await fFade(0, opts.xfade); if (gen0 !== playGen) return; opts = { ...opts, instant: false }; }
@@ -3720,10 +3748,45 @@ function galaHTML() {
   const kf = `@keyframes galaFrase{0%{opacity:0;transform:translateY(10px)}${(a * 0.16).toFixed(2)}%{opacity:1;transform:none}${(a * 0.82).toFixed(2)}%{opacity:1;transform:none}${(a * 0.98).toFixed(2)}%,100%{opacity:0;transform:translateY(-8px)}}`;
   const corner = '<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M0 34 L34 0"/><path d="M0 18 L18 0"/><path d="M8 8 L8 46 M8 8 L46 8"/><path d="M8 8 Q 30 30 8 60 M8 8 Q 30 30 60 8" opacity=".8"/><circle cx="8" cy="8" r="3.2" fill="currentColor"/><path d="M14 30 A16 16 0 0 1 30 14" opacity=".7"/><path d="M14 40 A26 26 0 0 1 40 14" opacity=".5"/></svg>';
   const motes = Array.from({ length: 18 }, (_, i) => `<i style="left:${(4 + Math.random() * 92).toFixed(1)}%;--dx:${((Math.random() - .5) * 8).toFixed(1)}vw;animation-duration:${(16 + Math.random() * 12).toFixed(1)}s;animation-delay:-${(Math.random() * 26).toFixed(1)}s;transform:scale(${(0.5 + Math.random() * 0.8).toFixed(2)})"></i>`).join('');
-  return `<style>${kf}</style><div class="gala"><div class="gala-glow"></div><div class="gala-rays"></div><div class="gala-motes">${motes}</div>
+  return `<style>${kf}</style><div class="gala"><canvas class="gala-cv base"></canvas><canvas class="gala-cv luz"></canvas><div class="gala-motes">${motes}</div>
     <div class="gala-frame">${['tl', 'tr', 'bl', 'br'].map(c => `<div class="gala-corner ${c}">${corner}</div>`).join('')}</div>
     <div class="gala-center"><div class="gala-top">${esc((D.gala && D.gala.arriba) || 'Esta noche')}</div><div class="gala-logo">${showLogoHTML('', 'static')}</div><div class="gala-line"></div>
       <div class="gala-frases">${F.map((t, i) => `<span style="--fd:${tot}s;--fi:${4 + i * per}s">${esc(t)}</span>`).join('')}</div></div></div>`;
+}
+/* Fondo de Gala en dos lienzos: base (noche con un resplandor muy bajo) y luz (resplandor de escenario, rayos déco y halo del logo),
+   que respira con opacidad. Se dibujan una vez, al tamaño real de la tele, con un tramado de ±1,5 niveles para que no se formen anillos. */
+function galaFondo(root) {
+  const [cb, cl] = root.querySelectorAll('.gala-cv'); if (!cb || !cl) return;
+  const k = Math.min(1, 1920 / Math.max(1, innerWidth)) * Math.min(1.5, window.devicePixelRatio || 1);
+  const W = Math.round(innerWidth * k), H = Math.round(innerHeight * k);
+  const pinta = (cv, fn) => {
+    cv.width = W; cv.height = H;
+    const x = cv.getContext('2d'); fn(x);
+    const im = x.getImageData(0, 0, W, H), d = im.data;
+    for (let i = 0; i < d.length; i += 4) { const n = (Math.random() + Math.random() - 1) * 1.6; d[i] += n; d[i + 1] += n; d[i + 2] += n; if (d[i + 3] < 255 && d[i + 3] > 0) d[i + 3] += n; }
+    x.putImageData(im, 0, 0);
+  };
+  const rad = (x, cx, cy, r, stops) => { const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); stops.forEach(([o, c]) => g.addColorStop(o, c)); return g; };
+  pinta(cb, x => {
+    x.fillStyle = '#050507'; x.fillRect(0, 0, W, H);
+    x.fillStyle = rad(x, W / 2, H * 1.12, H * 1.05, [[0, 'rgba(70,46,14,.85)'], [.45, 'rgba(28,19,8,.6)'], [1, 'rgba(5,5,7,0)']]); x.fillRect(0, 0, W, H);
+  });
+  pinta(cl, x => {
+    x.clearRect(0, 0, W, H);
+    x.fillStyle = rad(x, W / 2, H * 1.05, H * .75, [[0, 'rgba(255,190,90,.42)'], [.5, 'rgba(255,165,60,.13)'], [1, 'rgba(255,160,60,0)']]); x.fillRect(0, 0, W, H);
+    // rayos art déco desde abajo al centro, que se desvanecen hacia arriba
+    x.save(); x.globalCompositeOperation = 'lighter';
+    const cx = W / 2, cy = H * 1.02, R = Math.hypot(W, H);
+    for (let a = -170; a <= -10; a += 6.5) {
+      const r0 = a * Math.PI / 180, r1 = (a + 1.5) * Math.PI / 180;
+      const g = x.createLinearGradient(cx, cy, cx + Math.cos(r0 + .013) * R * .46, cy + Math.sin(r0 + .013) * R * .46);
+      g.addColorStop(0, 'rgba(240,200,110,.15)'); g.addColorStop(1, 'rgba(240,200,110,0)');
+      x.fillStyle = g; x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.cos(r0) * R, cy + Math.sin(r0) * R); x.lineTo(cx + Math.cos(r1) * R, cy + Math.sin(r1) * R); x.closePath(); x.fill();
+    }
+    x.restore();
+    // halo detrás del ticket
+    x.fillStyle = rad(x, W / 2, H * .44, W * .3, [[0, 'rgba(255,205,115,.20)'], [.6, 'rgba(255,190,100,.06)'], [1, 'rgba(255,190,100,0)']]); x.fillRect(0, 0, W, H);
+  });
 }
 function previaFondo(cv) {
   // v-fluida: los degradados y el brillo de las motas se arman una sola vez (antes eran ~100 degradados nuevos por cuadro),
@@ -4427,6 +4490,11 @@ function createDirector(music, fx) {
       }, 100);
       lastKey = key; lastMoment = m; return;
     }
+    // v117: volver a tu entrada (desde el golpe o desde una pantalla posterior) = rehacerla: tu tema arranca de nuevo desde el principio,
+    // así los textos vuelven a salir en su segundo (antes el tema seguía donde estaba, los textos pasaban todos de golpe y quedaba "Con ustedes")
+    if (m === 'presentador' && key && music.current() === key && (lastMoment === 'presentadorGolpe' || nuevaQ)) {
+      music.play(key, { restart: true }); lastKey = key; lastMoment = m; return;
+    }
     if (m === 'cine' && lastMoment !== 'cine' && !TRACKS.cine) setTimeout(() => music.cue('intro'), 300); // la fanfarria queda cargada
     if (m === 'cine' && (lastMoment !== 'cine' || nuevaQ) && TRACKS.cine) {
       // los avisos van en silencio; la música de los créditos entra con el primer crédito (con corto: en la segunda parte)
@@ -4533,7 +4601,8 @@ function initScreen() {
       cortoV = box.querySelector('video');
       cortoV.addEventListener('playing', () => { if (cortoOn) box.classList.add('on'); });
       cortoV.addEventListener('ended', () => { if (cortoOn) cortoEnd(); });
-      cortoV.addEventListener('error', () => { if (CORTO.local && !cortoURL) return; if (cortoOn) cortoEnd('no se pudo reproducir el corto (' + (CORTO.local ? cortoNombre : CORTO.archivo) + ')'); else log('No se pudo cargar el corto: ' + (CORTO.local ? cortoNombre : CORTO.archivo), 'e'); });
+      cortoV.addEventListener('loadedmetadata', () => { if (CORTO.local && cortoURL) cortoLog(`corto listo en la tele: ${cortoNombre} (${Math.floor((cortoV.duration || 0) / 60)}:${String(Math.round((cortoV.duration || 0) % 60)).padStart(2, '0')}, ${cortoV.videoWidth}×${cortoV.videoHeight})`, 'o'); });
+      cortoV.addEventListener('error', () => { if (CORTO.local && !cortoURL) return; if (cortoOn) { cortoLog('error del video: ' + cortoDiag() + ' (reintento)'); return; } if (false) cortoEnd('no se pudo reproducir el corto (' + (CORTO.local ? cortoNombre : CORTO.archivo) + ')'); else log('No se pudo cargar el corto: ' + (CORTO.local ? cortoNombre : CORTO.archivo), 'e'); });
       return;
     }
     const box = document.createElement('div'); box.id = 'corto'; box.innerHTML = '<div id="corto-yt"></div><div class="corto-shield"></div>';
@@ -4806,22 +4875,70 @@ function initScreen() {
     }, 30);
     cineHits.push(tick);
   }
+  /* v116: el corto como archivo, a prueba de fallas. Antes: si el video se trababa sin "pausarse" (sin datos, archivo que cambió en el
+     disco, decodificación), la pantalla quedaba en negro para siempre; y si fallaba, la apertura seguía sola sin el corto.
+     Ahora: se muestra recién cuando el video avanza de verdad; si no avanza, reintenta (recargando el archivo desde el disco) y avisa
+     al celu qué pasa; si no hay caso, lo dice y el celu deja elegir reintentar o seguir. */
+  let cortoPausaT = null, cortoAvanzo = 0, cortoIntento = 0, cortoUltT = -1, cortoPausaMano = false;
+  const cortoLog = (t, k = 'e') => { if (link) link.send({ type: 'log', text: '🎞️ ' + t, kind: k }); };
+  const cortoDiag = () => {
+    if (!cortoV) return '';
+    const rs = ['sin datos del archivo', 'solo la info del video', 'un cuadro', 'cargando', 'listo'][cortoV.readyState] || '?';
+    const er = cortoV.error ? ['', 'cancelado', 'error leyendo el archivo', 'no se puede decodificar (formato/códec)', 'formato no soportado'][cortoV.error.code] || ('error ' + cortoV.error.code) : '';
+    return `${rs}${cortoV.paused ? ', en pausa' : ''}${er ? ', ' + er : ''}${(cortoV.currentSrc || cortoV.src) ? '' : ', sin archivo'}`;
+  };
+  async function cortoRecargar() {   // vuelve a leer el archivo del disco (si se modificó o la copia en memoria se invalidó)
+    try { if (CORTO.local && cortoH) { cortoUsar(await cortoH.getFile()); return true; } } catch (e) { cortoLog('no pude volver a leer el archivo: ' + e.message); }
+    try { cortoV.load(); } catch {}
+    return false;
+  }
+  function cortoIntentar() {
+    if (!cortoOn || !cortoV) return;
+    cortoIntento++;
+    try { cortoV.currentTime = CORTO.inicio || 0; } catch {}
+    cortoVol(); cortoV.muted = !!ESPEJO;
+    const p = cortoV.play();
+    if (p && p.catch) p.catch(e => {
+      if (!cortoOn) return;
+      cortoLog(`el video no arrancó (${e.name}: ${e.message}) · intento ${cortoIntento}`);
+      if (e.name === 'NotAllowedError' && !cortoV.muted) {   // el navegador no deja sonar sin un toque: arranca mudo y avisa
+        cortoV.muted = true; cortoV.play().then(() => cortoLog('arrancó SIN SONIDO (el navegador lo bloqueó): tocá una vez la pantalla de la tele para el sonido')).catch(() => {});
+      }
+    });
+  }
+  function cortoPreparar() {
+    if (!CORTO || !cortoV) return;
+    clearTimeout(cortoPausaT);
+    const src = CORTO.local ? cortoURL : CORTO.archivo;
+    if (!src) { cortoLog('ojo: la tele no tiene cargado el video del corto'); return; }
+    if (cortoV.getAttribute('src') !== src) cortoV.src = src;
+    if (cortoV.error || cortoV.readyState === 0) { try { cortoV.load(); } catch {} }
+    try { cortoV.pause(); cortoV.currentTime = CORTO.inicio || 0; } catch {}
+  }
   function cortoStart(slide) {
     if (!CORTO) return;
-    cortoOn = true; cortoSt = Date.now(); cortoSlide = slide;
-    if (CORTO.local && !cortoURL) return setTimeout(() => cortoEnd('la tele no tiene elegido el video del corto'), 300);
+    clearTimeout(cortoPausaT);   // la pausa pendiente de un corto anterior no puede pausar este
+    cortoOn = true; cortoSt = Date.now(); cortoSlide = slide; cortoAvanzo = 0; cortoIntento = 0; cortoUltT = -1; cortoPausaMano = false;
+    if (CORTO.local && !cortoURL) return setTimeout(() => cortoEnd('la tele no tiene cargado el video (elegilo con 🎞️ en la pantalla de inicio de la tele y aceptá el permiso)'), 300);
     if (cortoV) {
-      setTimeout(() => {
-        if (!cortoOn) return;
-        try { cortoV.currentTime = CORTO.inicio || 0; cortoVol(); cortoV.play().catch(e => cortoEnd('el corto no arrancó: ' + e.message)); } catch {}
-      }, 400);
+      const src = CORTO.local ? cortoURL : CORTO.archivo;
+      if (src && cortoV.getAttribute('src') !== src) cortoV.src = src;
+      if (cortoV.error) { try { cortoV.load(); } catch {} }   // venía de un error: se rearma
+      setTimeout(cortoIntentar, 400);
       clearInterval(cortoT);
       cortoT = setInterval(() => {
         if (!cortoOn) return;
-        const t = cortoV.currentTime || 0, fin = CORTO.fin || cortoV.duration || 0;
-        if (link && Date.now() - cortoSent > 1000) { cortoSent = Date.now(); link.send({ type: 'cortoEstado', t, d: fin }); }
-        if (cortoV.paused && t < 0.5 && Date.now() - cortoSt > 20000) return cortoEnd('el corto no arrancó');
-        if (CORTO.fin && t >= CORTO.fin - 0.45) cortoEnd();
+        const t = cortoV.currentTime || 0, fin = CORTO.fin || cortoV.duration || 0, ahora = Date.now();
+        if (!cortoV.paused && t > cortoUltT + 0.01 && cortoUltT >= 0) { cortoAvanzo = ahora; $('#corto').classList.add('on'); }   // recién se muestra cuando avanza de verdad
+        cortoUltT = t;
+        if (link && ahora - cortoSent > 1000) { cortoSent = ahora; link.send({ type: 'cortoEstado', t, d: fin, ok: cortoAvanzo ? ahora - cortoAvanzo < 1500 : (ahora - cortoSt > 2500 && !cortoPausaMano ? false : undefined), diag: cortoDiag() }); }
+        if (CORTO.fin && t >= CORTO.fin - 0.45) return cortoEnd();
+        // no avanza (nunca arrancó o se trabó a la mitad): reintenta a los 4 y 9 s (la segunda, releyendo el archivo); a los 16 s, avisa
+        const quieto = ahora - (cortoAvanzo || cortoSt) - (cortoAvanzo ? 0 : 400);
+        if (cortoV.ended || cortoPausaMano) return;   // terminó, o lo pausaste vos desde el celu
+        if (quieto > 16000) return cortoEnd('el corto no avanza: ' + cortoDiag());
+        if (quieto > 9000 && cortoIntento < 3) { cortoIntento = 3; cortoLog('sigue sin avanzar (' + cortoDiag() + '): vuelvo a leer el archivo y reintento'); cortoRecargar().then(() => setTimeout(() => { cortoIntento = 2; cortoIntentar(); }, 300)); }
+        else if (quieto > 4000 && cortoIntento < 2) { cortoLog('no avanza (' + cortoDiag() + '): reintento'); cortoIntentar(); }
       }, 100);
       return;
     }
@@ -4846,10 +4963,11 @@ function initScreen() {
     if (!cortoOn) return;
     cortoOn = false; clearInterval(cortoT);
     $('#corto').classList.remove('on');
-    setTimeout(() => { try { if (cortoV) cortoV.pause(); else cortoP.stopVideo(); } catch {} }, 800);
+    clearTimeout(cortoPausaT);
+    cortoPausaT = setTimeout(() => { if (cortoOn) return; try { if (cortoV) cortoV.pause(); else cortoP.stopVideo(); } catch {} }, 800);
     if (link) link.send({ type: 'cortoFin', slide: cortoSlide, error: err || null });
   }
-  function cortoStop() { if (!cortoOn) return; cortoOn = false; clearInterval(cortoT); $('#corto').classList.remove('on'); try { if (cortoV) cortoV.pause(); else cortoP.stopVideo(); } catch {} }
+  function cortoStop() { if (!cortoOn) return; cortoOn = false; clearInterval(cortoT); clearTimeout(cortoPausaT); $('#corto').classList.remove('on'); try { if (cortoV) cortoV.pause(); else cortoP.stopVideo(); } catch {} }
   function cortoPos() {
     if (!cortoOn) return null;
     try { if (cortoV) return { name: '🎞️ ' + (CORTO.nombre || 'Corto'), t: cortoV.currentTime || 0, d: CORTO.fin || cortoV.duration || 0 }; if (cortoP) return { name: '🎞️ ' + (CORTO.nombre || 'Corto'), t: cortoP.getCurrentTime() || 0, d: CORTO.fin || cortoP.getDuration() || 0 }; } catch {}
@@ -4868,7 +4986,7 @@ function initScreen() {
   function medioCtl(act, v) {
     if (cortoOn) {
       try {
-        if (cortoV) { if (act === 'seek') cortoV.currentTime = Math.max(0, cortoV.currentTime + v); if (act === 'to') cortoV.currentTime = v; if (act === 'toggle') { if (cortoV.paused) cortoV.play(); else cortoV.pause(); } }
+        if (cortoV) { if (act === 'seek') cortoV.currentTime = Math.max(0, cortoV.currentTime + v); if (act === 'to') cortoV.currentTime = v; if (act === 'toggle') { if (cortoV.paused) { cortoPausaMano = false; cortoAvanzo = Date.now(); cortoV.play(); } else { cortoPausaMano = true; cortoV.pause(); } } }
         else if (cortoP) { const t = cortoP.getCurrentTime() || 0; if (act === 'seek') cortoP.seekTo(Math.max(0, t + v), true); if (act === 'to') cortoP.seekTo(v, true); if (act === 'toggle') { if (cortoP.getPlayerState() === 1) cortoP.pauseVideo(); else cortoP.playVideo(); } }
       } catch {}
       return;
@@ -4937,6 +5055,8 @@ function initScreen() {
   function hostTextsStart(vh) {
     hostTextsStop();
     const tx = hostTexts(), els = [...vh.querySelectorAll('.hw')], t0 = performance.now();
+    els.forEach(e => e.classList.remove('on', 'off'));   // al rehacer la entrada, ningún texto de la vez anterior queda puesto
+    document.body.classList.remove('apagon');
     let active = -1, shownAt = 0, temaOn = false, fadedOut = false, aDerecha = false, apagon = false;
     const passed = (e, now, fxS, mS) => {
       const temaSuena = mS && mS.key === 'anfitrion' && mS.t > 0;
@@ -5387,6 +5507,7 @@ function initScreen() {
     if (msg.type === 'reconectar') { link.reconnectDown(); return; }
     if (msg.type === 'ticketShow') { ticketShow(); return; }
     if (msg.type === 'saltar') { revSaltar(msg.slide); return; }
+    if (msg.type === 'cortoReintentar') { if ((SCRIPT[cur.slide] || {}).k === 'corto') { cortoStop(); cortoRecargar().then(() => cortoStart(cur.slide)); } return; }
     if (msg.type === 'medio') { medioCtl(msg.act, msg.v); return; }
     if (msg.type === 'probarSalto') {
       const bk = bucleKeyOf(cur);
@@ -5427,7 +5548,7 @@ function initScreen() {
   const pingLuces = () => { if (ESPEJO || ENSAYO) return; const c = new AbortController(); setTimeout(() => c.abort(), 1500);
     fetch(LUCES_LOCAL + '/', { signal: c.signal }).then(r => r.json()).then(j => { lucesOK = !!(j && j.ok); }).catch(() => { lucesOK = false; }); };
   setTimeout(pingLuces, 1200); setInterval(pingLuces, 10000);
-  setInterval(() => link.send({ type: 'hello', luces: lucesOK == null ? undefined : lucesOK, faltan: music.fallidos(), corto: CORTO && CORTO.local ? (cortoURL ? cortoNombre : false) : null, fotos: TRACKS.fotos ? fotosURLs.length : null }), 3000);
+  setInterval(() => link.send({ type: 'hello', ver: cur && cur.slide >= 0 ? cur.slide : undefined, negro: !!negroHold, luces: lucesOK == null ? undefined : lucesOK, faltan: music.fallidos(), corto: CORTO && CORTO.local ? (cortoURL ? cortoNombre : false) : null, fotos: TRACKS.fotos ? fotosURLs.length : null }), 3000);
   window.__logSink = (text, kind) => link.send({ type: 'log', text, kind });
 
   $('#unlock-btn').addEventListener('click', async () => {
@@ -5583,6 +5704,7 @@ function initScreen() {
     } else if (sl.k === 'previa') {
       const modo = st.previaModo || 'apagado';
       const fondo = modo === 'apagado' ? '' : modo === 'polvo' ? '<div class="dust"></div><div class="dust d2"></div>' : galaHTML();   // 'hipnotico' (nombre viejo) = gala
+      if (fondo && modo !== 'polvo') setTimeout(() => { const g = stage.querySelector('.gala'); if (g) galaFondo(g); }, 0);
       h = `<div class="previa">${fondo}
            <div class="previa-code" id="previa-code" ${curRev ? 'hidden' : ''}>Código para el control <b>${code}</b></div></div>`;
     } else if (sl.k === 'titulo') {
@@ -5708,6 +5830,7 @@ function initScreen() {
       }).join('');
       h = `<div class="cine"><div class="cine-black" style="animation:none;opacity:1"></div>${MINI ? `<div class="cine-card ident-card mini" style="animation-delay:${T0}ms;animation-duration:${MINI}ms">${neonHTML(pres)}</div>` : ''}${advHTML}</div>`;
       if (MINI) setTimeout(() => neonRun(T0, MINI, cineHits), 0);   // el zumbido del neón va con el grupo 'apertura' (ver neonRun)
+      cortoPreparar();   // mientras pasan el cartel y las advertencias, el video ya se va cargando
       cineHits.push(setTimeout(() => cortoStart(st.slide), ADV.length ? tA + 300 : (MINI ? T0 + MINI + 200 : T0)));
     } else if (sl.k === 'intro') {
       const ed = esc(D.edicion).replace(/(\d{4})\s*$/, '').trim();
@@ -5957,15 +6080,15 @@ function initScreen() {
       body = `<div class="q-text">¿Quién dijo?</div><div><div class="chat"><div class="chat-name">${esc(q.respuesta)}</div>${img}${bubbles}</div></div>
               <div><div class="ticket show ans" data-ans="${esc(q.respuesta)}"><span class="ans-eye">Respuesta</span><span class="ans-v">?</span></div></div>`;
     } else if (q.tipo === 'pixel') {
-      body = `<div class="q-text">${esc(q.texto || '¿Qué es?')}</div><div class="pix-wrap"><canvas class="pix" id="pix"></canvas><div class="pix-niv" id="pix-niv"></div></div>
-              <div><div class="ticket show ans" data-ans="${esc(q.respuesta)}"><span class="ans-eye">Respuesta</span><span class="ans-v">?</span></div></div>`;
+      body = `<div class="q-text">${esc(q.texto || '¿Qué es?')}</div><div class="pix-wrap"><canvas class="pix" id="pix"></canvas><div class="pix-niv" id="pix-niv"></div>
+              <div class="pix-ans"><div class="ticket show ans" data-ans="${esc(q.respuesta)}"><span class="ans-eye">Respuesta</span><span class="ans-v">?</span></div></div></div>`;
     } else if (hasOpts) {
       const ok = q.correctas || [];
       body = `<div class="q-text">${esc(q.texto)}</div><div class="opts">${q.opciones.map((o, i) => `<div class="opt ${ok.includes(i) ? 'ok' : ''}"><b>${'ABCDEFGH'[i]}</b><span>${esc(o)}</span><i class="opt-ok">${avIconHTML('estrella')}</i></div>`).join('')}</div>`;
     } else {
       body = `<div class="q-text">${esc(q.texto)}</div><div><div class="ticket show ans" data-ans="${q.tipo === 'aprox' ? fmtNum(q.respuesta) + esc(q.unidad || '') : esc(q.respuesta)}"><span class="ans-eye">Respuesta</span><span class="ans-v">?</span></div></div>`;
     }
-    return `<div class="v v-q enter stage-pulse ${hasOpts ? 'has-opts' : ''}" id="vq">
+    return `<div class="v v-q enter stage-pulse ${hasOpts ? 'has-opts' : ''} ${q.tipo === 'pixel' ? 'is-pix' : ''}" id="vq">
       <div class="q-head"><div class="q-num">${num}</div></div><div class="q-round">${esc(title)}</div>${juegan}
       ${body}
 
@@ -6195,6 +6318,7 @@ function initControl() {
     link && link.stop();
     lastHello = 0; linkAt = Date.now();
     link = createLink(code, 'control', msg => {
+      if (msg.type === 'hello' && msg.ver != null) teleEn(msg.ver, msg.negro);
       if (msg.type === 'luzLocalRes') { if (window.__luzRes) window.__luzRes(msg); return; }
       if (msg.type === 'hello' && msg.luces !== undefined && msg.luces !== lucesTele) {
         if (lucesTele !== undefined || !msg.luces) log(msg.luces ? '💡 La tele encontró el programa de luces (luces.py)' : '💡 La tele no encuentra luces.py: abrilo en la compu de la tele («Luces Trivia») o las luces no van a andar en modo local', msg.luces ? 'o' : 'e');
@@ -6214,10 +6338,15 @@ function initControl() {
       if (msg.type === 'musica') { lastHello = Date.now(); musNow = { a: msg.a, at: Date.now(), loc: msg.loc || null }; medNow = msg.med || msg.a || null; showMusic(msg.med || msg.a, msg.b); if (window.__onMusicStatus) window.__onMusicStatus(msg.a, msg.b); }
       if (msg.type === 'revelaEn' && msg.slide === S.slide && S.step === 'redoble' && revPlan) revSchedule(msg.ms - 120, msg.ten - 120);
       if (msg.type === 'revelar' && msg.slide === S.slide && S.step === 'redoble') { revDone(); S.step = 'revelado'; commit(); }
-      if (msg.type === 'cortoEstado') { cortoProg = { t: msg.t, d: msg.d };
- const el = $('#corto-prog'); if (el) el.textContent = msg.d ? `${mmss(msg.t)} de ${mmss(msg.d)}` : 'cargando…'; }
+      if (msg.type === 'cortoEstado') { cortoProg = { t: msg.t, d: msg.d, ok: msg.ok, diag: msg.diag };
+        const el = $('#corto-prog'); if (el) el.textContent = (msg.d ? `${mmss(msg.t)} de ${mmss(msg.d)}` : 'cargando…') + (msg.ok === false ? ` · ⏳ no avanza: ${msg.diag || ''}` : msg.ok ? ' · ▶ sonando' : ''); }
       if (msg.type === 'cortoFin' && SCRIPT[S.slide].k === 'corto' && msg.slide === S.slide) {
-        if (msg.error) log('🎞️ ' + msg.error + ' — sigo con la apertura', 'e'); else log('🎞️ Terminó el corto', 'o');
+        if (msg.error) {   // v116: si el corto falla, NO sigue solo: decidís vos (reintentar o seguir sin él)
+          cortoFalla = msg.error; log('🎞️ ' + msg.error, 'e');
+          const sq = seqAhora(); if (sq && sq.phase === 'apertura') { sq.pending = true; sq.held = true; }
+          renderControl(); return;
+        }
+        cortoFalla = null; log('🎞️ Terminó el corto', 'o'); { const el = $('#corto-prog'); if (el) el.textContent = '✔ Terminó'; }
         // unos segundos de pantalla negra para comentar el video antes de seguir con la apertura
         const sq = seqAhora(), negro = (CORTO.negroDespues != null ? CORTO.negroDespues : 10);
         if (sq && sq.phase === 'apertura' && !sq.pending) armAuto(proximoNombre(S.slide), negro, () => goSlide(S.slide + 1, true));
@@ -6279,6 +6408,20 @@ function initControl() {
   }, 1000);
 
   const slideId = i => { const sl = SCRIPT[i] || {}; return [sl.k, sl.parte, sl.cfg, sl.p, sl.r, sl.q, sl.s].filter(x => x != null).join(':'); };
+  /* Lo que la tele muestra DE VERDAD (lo informa ella cada 3 s). Si no coincide con el celu por más de 8 s, se le reenvía el estado. */
+  let teleSlide = null, teleDifDesde = 0, teleAviso = 0;
+  function teleEn(i, negro) {
+    teleSlide = i;
+    const el = $('#mus-tele'), igual = i === S.slide;
+    if (el) { el.hidden = false; el.textContent = `📺 En la tele: ${(SCRIPT[i] || {}).label || '—'}${negro ? ' (fundido)' : ''}`; el.style.color = igual ? '' : '#ffb3a6'; }
+    if (igual || negro) { teleDifDesde = 0; return; }
+    if (!teleDifDesde) { teleDifDesde = Date.now(); return; }
+    if (Date.now() - teleDifDesde > 8000) {
+      teleDifDesde = Date.now();
+      sendState();
+      if (Date.now() - teleAviso > 20000) { teleAviso = Date.now(); log(`⚠️ La tele mostraba «${(SCRIPT[i] || {}).label}» y el celu está en «${SCRIPT[S.slide].label}»: le reenvié el estado`, 'e'); }
+    }
+  }
   function sendState() { if (link) link.send({ type: 'state', state: S, ver: VERSION, sid: slideId(S.slide) }); }
   // Control del medio que esté sonando en la tele (canción o corto): adelantar, volver, pausar o tocar la barra para ir a un punto
   let medNow = null;
@@ -6786,6 +6929,7 @@ function initControl() {
     for (let i = 0; i <= n; i++) { const v = c.de + (c.a - c.de) * i / n; st.push([i * every, scaled(base, v, `${c.fade} ${Math.round(v)}%`)]); }
     return st;
   }
+  function luzKey(m) { return m + ':' + S.slide; }
   function runCue(cue) {
     if (!cue) return;
     if (typeof cue === 'string') { clearLights(); fireLook(cue); return; }
@@ -6909,11 +7053,12 @@ function initControl() {
   /* --- Luces según el momento --- */
   let lastLightKey = null;
   function lightsFor(m) {
-    const key = m + (m === 'presentacion' || m === 'presentador' || m === 'presentadorGolpe' ? ':' + S.slide : '');
+    const key = luzKey(m);   // v116: por pantalla (antes, volver a una pantalla del mismo momento no reponía sus luces)
     if (key === lastLightKey) return;
     lastLightKey = key;
     if (m === 'redoble' || m === 'revelado') return; // los maneja reveal()
     if (SCRIPT[S.slide].k === 'ganador') return;      // lo maneja revealWinner()
+    clearLights();   // lo que quedaba programado de la pantalla anterior (ej.: el guion de la apertura) se corta siempre, aunque esta no tenga luces propias
     if (m === 'cine') return runSteps(GUION.cine || cineSteps(SCRIPT[S.slide]));
     if (m === 'cuentaReg' && !(D.guion && D.guion.cuentaReg)) return runSteps(cuentaGuion(locuCfg(SCRIPT[S.slide])) === 'oscuro' ? [[0, 'oscuro']] : cuentaGuion(locuCfg(SCRIPT[S.slide])));
     if (m === 'presentadorGolpe' && !(D.guion && D.guion.presentadorGolpe)) return runSteps(golpeSteps());
@@ -6978,7 +7123,7 @@ function initControl() {
   }
   function goSlide(i, auto = false) {
     i = Math.max(0, Math.min(SCRIPT.length - 1, i));
-    if (i !== S.slide) S.crMarcar = false;   // marcar frases/placas es solo para la pantalla en la que se empezó
+    if (i !== S.slide) { S.crMarcar = false; cortoFalla = null; cortoProg = null; }   // marcar frases/placas es solo para la pantalla en la que se empezó
     if (SCRIPT[i].k === 'enjuego' && S.volBase == null) { S.volBase = S.vol; volA(ENJ_VOL[0], 1500); }
     else if (SCRIPT[i].k !== 'enjuego' && S.volBase != null) { volA(S.volBase, 2500); S.volBase = null; }
     if (typeof seq !== 'undefined' && seq) cancelarPaso();   // tocar Siguiente en automático solo adelanta: el resto sigue solo
@@ -7037,7 +7182,7 @@ function initControl() {
     return i;
   }
 
-  let revealT = null, musNow = null, revPlan = null, revTick = null, cortoProg = null, bucleOpen = false, cortoTele = null, fotosTele = null, faltanTele = '', lucesTele;
+  let revealT = null, musNow = null, revPlan = null, revTick = null, cortoProg = null, bucleOpen = false, cortoTele = null, fotosTele = null, faltanTele = '', lucesTele, cortoFalla = null;
   /* Pregunta con tema en bucle: la luz pasa a tensión en el tramo final y la respuesta cae en el segundo "revela" del tema.
      La tele es la que revela en el segundo justo; el celu programa las lámparas con lo que le dice la tele. */
   function revSchedule(msRev, msTen) {
@@ -7225,10 +7370,13 @@ function initControl() {
     if (SCRIPT[S.slide].k === 'reglas' && (S.sub || 0) > 0) { S.sub--; commit(); return; }
     if (SCRIPT[S.slide].k === 'programa' && (S.sub || 0) > 0) { S.sub--; commit(); return; }
     if (SCRIPT[S.slide].k === 'enjuego' && (S.sub || 0) > 0) { S.sub--; commit(); return; }
+    if (SCRIPT[S.slide].k === 'presentador' && S.step === 'golpe') {   // deshacer el golpe: vuelve a la espera de tu entrada y el tema arranca de nuevo
+      S.step = 'espera'; S.tema = null; commit(); log('↩ De nuevo a tu entrada: el tema arranca desde el principio', 'o'); renderControl(); return;
+    }
     const i = nextIndex(S.slide, -1);
     if (i < 0) return;
     S.slide = i; S.overlay = null; S.manual = null; S.desde = null;
-    S.step = isQ(SCRIPT[i]) || SCRIPT[i].k === 'ganador' ? 'revelado' : null;
+    S.step = isQ(SCRIPT[i]) || SCRIPT[i].k === 'ganador' ? 'revelado' : (SCRIPT[i].k === 'presentador' ? 'espera' : null);
     S.sub = SCRIPT[i].k === 'cuenta' ? cuentaPasos(S.results).length : SCRIPT[i].k === 'reglas' ? rulesCards().length : SCRIPT[i].k === 'programa' ? PROGRAMA.length : SCRIPT[i].k === 'enjuego' ? ENJ().length + 1 + (D.ticketDorado ? 1 : 0) : 0;
     clearTimeout(revealT);
     commit();
@@ -7367,7 +7515,9 @@ function initControl() {
           <p class="muted" style="margin-top:6px;font-size:12.5px;word-break:break-all">Para dejarlo fijo, en datos.js reemplazá los <code>en:</code> de <code>apertura.${cf}.placas</code> por: <code>${mk.map(x => x.toFixed(2)).join(', ')}</code></p>
           <button class="btn ghost small" id="cr-reset" style="margin-top:6px">↩ Volver a los de datos.js</button>` : ''}`;
     }
-    else if (sl.k === 'corto') h = `${CORTO.local && cortoTele === false ? '<p class="warn-big">⚠️ La tele no tiene elegido el video: si llega acá, se saltea.</p>' : ''}<div class="now-title">🎞️ ${esc(CORTO.nombre || 'Cortometraje')}</div><p class="muted">A pantalla completa, sin controles. Cuando termina sigue sola con la intro de estudio y los créditos.</p><p style="margin:6px 0">⏱ <b id="corto-prog">${cortoProg && cortoProg.d ? `${mmss(cortoProg.t)} de ${mmss(cortoProg.d)}` : 'arrancando…'}</b></p>`;
+    else if (sl.k === 'corto') h = `${CORTO.local && cortoTele === false ? '<p class="warn-big">⚠️ La tele no tiene elegido el video: si llega acá, se saltea.</p>' : ''}<div class="now-title">🎞️ ${esc(CORTO.nombre || 'Cortometraje')}</div><p class="muted">A pantalla completa, sin controles. Cuando termina sigue sola con la intro de estudio y los créditos.</p><p style="margin:6px 0">⏱ <b id="corto-prog">${cortoProg && cortoProg.d ? `${mmss(cortoProg.t)} de ${mmss(cortoProg.d)}` : 'arrancando…'}</b></p>
+      ${cortoFalla ? `<div class="warn-big" style="margin-top:8px">⚠️ El corto no salió: ${esc(cortoFalla)}</div><div class="row" style="gap:8px;margin-top:8px"><button class="btn" id="corto-retry" style="flex:1">🔁 Reintentar el corto</button><button class="btn ghost" id="corto-seguir" style="flex:1">⏭ Seguir sin el corto</button></div>`
+        : `<button class="btn ghost small" id="corto-retry" style="margin-top:6px">🔁 Reiniciar el video en la tele</button>`}`;
     else if (sl.k === 'cine' && sl.parte === 'avisos') {
       const pl = LOCUCION ? LOCUCION.placas : [], mk = (S.crEn && S.crEn.avisos) || [];
       h = `<div class="now-title">Apertura de cine: avisos</div><p class="muted">Los avisos de sala mientras la luz baja hasta negro.${S.crMarcar ? '' : ` Pasa sola al cortometraje en ${Math.round(cineFin(sl) / 1000)} s.`}</p>
@@ -7493,6 +7643,8 @@ function initControl() {
     if ($('#pix-ya')) $('#pix-ya').addEventListener('click', () => { if (!marcado(sl) && !confirm('No marcaste a nadie. ¿Revelar igual?')) return; reveal(); });
     notaRender();
     body.querySelectorAll('[data-modo]').forEach(b => b.addEventListener('click', () => ponerModo(b.dataset.modo === '1')));
+    const cr = body.querySelector('#corto-retry'); if (cr) cr.addEventListener('click', () => { cortoFalla = null; cortoProg = null; const sq = seqAhora(); if (sq && sq.phase === 'apertura') { sq.pending = false; sq.held = false; } if (link) link.send({ type: 'cortoReintentar' }); log('🔁 Reintentando el corto en la tele', 'o'); renderControl(); });
+    const cs = body.querySelector('#corto-seguir'); if (cs) cs.addEventListener('click', () => { cortoFalla = null; const sq = seqAhora(); if (sq) { sq.pending = false; sq.held = false; } goSlide(S.slide + 1, true); });
     body.querySelectorAll('[data-rep]').forEach(b => b.addEventListener('change', () => { S.repaso = { ...(S.repaso || {}) }; S.repaso[b.dataset.rep] = b.checked; commit(); }));
     body.querySelectorAll('[data-pm]').forEach(b => b.addEventListener('click', () => { S.previaModo = b.dataset.pm; commit(); }));
     const ss = body.querySelector('#seq-start'); if (ss) ss.addEventListener('click', startPrevia);
@@ -7896,7 +8048,7 @@ function initControl() {
   $('#pista-auto').addEventListener('click', () => { S.manual = null; commit(); renderPistas(); log('🎵 Música automática', 'o'); });
   $('#pista-stop').addEventListener('click', () => { S.manual = 'silencio'; commit(); renderPistas(); log('🎵 Silencio', 'o'); });
 
-  lastLightKey = momentOf(S) + (momentOf(S) === 'presentacion' ? ':' + S.slide : '');
+  lastLightKey = luzKey(momentOf(S));
   renderControl();
   sendState();
 
