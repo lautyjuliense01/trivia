@@ -524,7 +524,38 @@ img.foto-byn{filter:grayscale(1) contrast(1.15)}
 .roll-i{font-family:Anton,sans-serif;font-size:clamp(28px,3.2vw,48px);letter-spacing:.12em;text-transform:uppercase;color:#f4ead8;margin:6px 0}
 .roll-end{font-size:clamp(70px,9vw,130px);color:var(--gold);margin:120px 0 60vh}
 
-/* v23: previa hipnótica */
+
+/* v115: pantalla de espera "Gala" (reemplaza a la hipnótica): marco art déco, luz de escenario que respira, el ticket al centro,
+   frases que se suceden y motas doradas que suben. Solo CSS con transform y opacidad: no traba ni en una compu modesta. */
+.gala{position:absolute;inset:0;overflow:hidden;background:radial-gradient(ellipse 120% 90% at 50% 115%,#2a1c08 0%,#120d07 38%,#07070b 70%,#040406 100%);opacity:0;animation:galaIn 3.5s ease forwards}
+@keyframes galaIn{to{opacity:1}}
+.gala-rays{position:absolute;left:-30%;right:-30%;bottom:-8%;height:115%;background:repeating-conic-gradient(from -90deg at 50% 100%,rgba(232,196,104,.10) 0deg 1.4deg,transparent 1.4deg 7.5deg);
+  -webkit-mask-image:radial-gradient(ellipse 55% 75% at 50% 100%,#000 0%,rgba(0,0,0,.55) 45%,transparent 78%);mask-image:radial-gradient(ellipse 55% 75% at 50% 100%,#000 0%,rgba(0,0,0,.55) 45%,transparent 78%);
+  animation:galaBreath 9s ease-in-out infinite}
+.gala-glow{position:absolute;left:15%;right:15%;bottom:-25%;height:70%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,196,92,.30),rgba(255,170,60,.10) 55%,transparent);animation:galaBreath 7s ease-in-out infinite}
+@keyframes galaBreath{0%,100%{opacity:.55}50%{opacity:1}}
+.gala-frame{position:absolute;inset:4.5vh 3.2vw;border:1px solid rgba(214,178,96,.55);opacity:0;animation:galaFrame 3s 1s ease forwards}
+.gala-frame::after{content:'';position:absolute;inset:9px;border:1px solid rgba(214,178,96,.28)}
+@keyframes galaFrame{from{opacity:0;transform:scale(1.025)}to{opacity:1;transform:none}}
+.gala-corner{position:absolute;width:6.5vw;max-width:110px;aspect-ratio:1;color:rgba(222,186,104,.9)}
+.gala-corner svg{width:100%;height:100%;display:block}
+.gala-corner.tl{left:-1px;top:-1px}.gala-corner.tr{right:-1px;top:-1px;transform:scaleX(-1)}
+.gala-corner.bl{left:-1px;bottom:-1px;transform:scaleY(-1)}.gala-corner.br{right:-1px;bottom:-1px;transform:scale(-1,-1)}
+.gala-motes i{position:absolute;bottom:-3vh;width:4px;height:4px;border-radius:50%;background:#ffe3a1;box-shadow:0 0 6px 2px rgba(255,200,110,.55);opacity:0;animation:galaMote linear infinite;will-change:transform,opacity}
+@keyframes galaMote{0%{transform:translate3d(0,0,0);opacity:0}12%{opacity:.85}70%{opacity:.5}100%{transform:translate3d(var(--dx),-92vh,0);opacity:0}}
+.gala-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(14px,3vh,34px)}
+.gala-top{font-family:'Cinzel',serif;font-weight:600;font-size:clamp(14px,1.45vw,24px);letter-spacing:.55em;padding-left:.55em;color:rgba(232,205,140,.85);text-transform:uppercase;opacity:0;animation:galaUp 2.5s 2.2s ease forwards}
+.gala-top::before,.gala-top::after{content:'';display:inline-block;width:3.2vw;height:1px;background:linear-gradient(90deg,transparent,rgba(232,205,140,.8));vertical-align:middle;margin:0 1.3vw .25em}
+.gala-top::after{background:linear-gradient(90deg,rgba(232,205,140,.8),transparent)}
+.gala-logo{position:relative;opacity:0;animation:galaUp 3s 1.4s ease forwards}
+.gala-logo .deco-logo{width:min(48vw,700px)}
+.gala-logo::before{content:'';position:absolute;inset:-18% -12%;background:radial-gradient(closest-side,rgba(255,206,110,.22),transparent);animation:galaBreath 5s ease-in-out infinite;z-index:-1}
+.gala-line{width:min(26vw,380px);height:1px;background:linear-gradient(90deg,transparent,rgba(232,205,140,.9),transparent);transform:scaleX(0);animation:galaLine 2.4s 3s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes galaLine{to{transform:scaleX(1)}}
+.gala-frases{position:relative;height:clamp(34px,4.6vw,70px);width:90vw}
+.gala-frases span{position:absolute;inset:0;text-align:center;font-family:'Cormorant Garamond',serif;font-style:italic;font-weight:500;font-size:clamp(24px,3.1vw,50px);color:#f3e6c4;letter-spacing:.02em;opacity:0;animation:galaFrase var(--fd) var(--fi) ease-in-out infinite}
+@keyframes galaUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+/* v23: previa hipnótica (ya no se usa: la reemplaza Gala) */
 .hypno{position:absolute;left:50%;top:50%;width:160vmax;height:160vmax;margin:-80vmax 0 0 -80vmax;border-radius:50%;
   background:conic-gradient(from 0deg,rgba(255,170,60,0) 0deg,rgba(255,170,60,.20) 40deg,rgba(150,20,20,0) 90deg,rgba(255,205,130,.16) 150deg,rgba(0,0,0,0) 200deg,rgba(190,50,30,.18) 260deg,rgba(0,0,0,0) 310deg,rgba(255,170,60,0) 360deg);
   -webkit-mask-image:radial-gradient(circle,#000 10%,rgba(0,0,0,.5) 35%,transparent 60%);mask-image:radial-gradient(circle,#000 10%,rgba(0,0,0,.5) 35%,transparent 60%);animation:spin 48s linear infinite}
@@ -1528,7 +1559,7 @@ body{background:
 <script>
 (() => {
 'use strict';
-const VERSION = 'v113 · 08/12 22:00';
+const VERSION = 'v115 · 08/12 23:00';
 const D = window.TRIVIA;
 D.rondas = (D.rondas || []).filter(r => r && r.activa !== false && (r.preguntas || []).length);   // activa: false = la ronda no se juega
 // respuesta: 'version' en datos.js = cuántas versiones del programa se hicieron (sale solo de VERSION: v97 → 97)
@@ -1930,7 +1961,9 @@ function createMusic(containerId, tracks, onLabel, onMutedBlock, onEnded, conApo
   async function fPlay(key, opts) {
     const buf = await loadBuf(key);
     if (current !== key) return;
-    fStart(key, buf, opts.from != null ? opts.from : (tracks[key].start || 0), !opts.instant);
+    const desde = opts.from != null ? opts.from : (tracks[key].start || 0);
+    fStart(key, buf, desde, !opts.instant);
+    if (conApoyoBucle) log(`🎵 ${tracks[key].name}: arranca${desde > 0.5 ? ' desde el ' + desde.toFixed(1) : ' de cero'} (${window.__momento || '?'}${opts.restart ? ', reinicio pedido' : ''})`, '');   // para rastrear reinicios
     const bq = tracks[key].bucle;
     if (bq && !fPlay.dicho[key]) { fPlay.dicho[key] = true; log(`🔁 ${tracks[key].name}: suena desde el mp3, bucle exacto (en el ${bq[1]} vuelve al ${bq[0]})`, 'o'); }
     onLabel && onLabel('♪ ' + tracks[key].name + ' (archivo)');
@@ -3680,6 +3713,18 @@ function ptLineas(txt) {
 const FOTO_ESTILO = (D.fotos && D.fotos.estilo) || 'duotono';
 /* Fondo de la espera (previa): seda dorada en movimiento, rayos lentos desde el centro, anillos que laten y polvo de luz.
    Dibujado en canvas a la resolución real de la tele (sin gradientes en bandas ni pixelado). Se apaga solo al salir de la pantalla. */
+/* Pantalla de espera "Gala": frases de D.gala.frases (si no, las de abajo), cada una unos 7 s */
+function galaHTML() {
+  const F = (D.gala && Array.isArray(D.gala.frases) && D.gala.frases.length ? D.gala.frases : ['La función está por comenzar', 'Pónganse cómodos', 'Algo dorado se acerca', 'Esta noche, alguien se lleva el ticket']);
+  const n = F.length, per = 7, tot = n * per, a = (100 / n);
+  const kf = `@keyframes galaFrase{0%{opacity:0;transform:translateY(10px)}${(a * 0.16).toFixed(2)}%{opacity:1;transform:none}${(a * 0.82).toFixed(2)}%{opacity:1;transform:none}${(a * 0.98).toFixed(2)}%,100%{opacity:0;transform:translateY(-8px)}}`;
+  const corner = '<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M0 34 L34 0"/><path d="M0 18 L18 0"/><path d="M8 8 L8 46 M8 8 L46 8"/><path d="M8 8 Q 30 30 8 60 M8 8 Q 30 30 60 8" opacity=".8"/><circle cx="8" cy="8" r="3.2" fill="currentColor"/><path d="M14 30 A16 16 0 0 1 30 14" opacity=".7"/><path d="M14 40 A26 26 0 0 1 40 14" opacity=".5"/></svg>';
+  const motes = Array.from({ length: 18 }, (_, i) => `<i style="left:${(4 + Math.random() * 92).toFixed(1)}%;--dx:${((Math.random() - .5) * 8).toFixed(1)}vw;animation-duration:${(16 + Math.random() * 12).toFixed(1)}s;animation-delay:-${(Math.random() * 26).toFixed(1)}s;transform:scale(${(0.5 + Math.random() * 0.8).toFixed(2)})"></i>`).join('');
+  return `<style>${kf}</style><div class="gala"><div class="gala-glow"></div><div class="gala-rays"></div><div class="gala-motes">${motes}</div>
+    <div class="gala-frame">${['tl', 'tr', 'bl', 'br'].map(c => `<div class="gala-corner ${c}">${corner}</div>`).join('')}</div>
+    <div class="gala-center"><div class="gala-top">${esc((D.gala && D.gala.arriba) || 'Esta noche')}</div><div class="gala-logo">${showLogoHTML('', 'static')}</div><div class="gala-line"></div>
+      <div class="gala-frases">${F.map((t, i) => `<span style="--fd:${tot}s;--fi:${4 + i * per}s">${esc(t)}</span>`).join('')}</div></div></div>`;
+}
 function previaFondo(cv) {
   // v-fluida: los degradados y el brillo de las motas se arman una sola vez (antes eran ~100 degradados nuevos por cuadro),
   // todo se mueve por reloj (no por cuadro: si la compu saltea uno, no da tirones) y, si la compu no llega, baja la resolución interna.
@@ -4328,6 +4373,7 @@ function createDirector(music, fx) {
   let sigue = null;   // el tema de la pregunta terminó y pasó a otro (datos, o tensión en la última): mientras siga el mismo momento, manda ese
   function apply(st) {
     const m = st.manual ? 'manual:' + st.manual : momentOf(st);
+    window.__momento = m + ' · pantalla ' + st.slide + (st.step ? ' ' + st.step : '');
     let key = musicKeyOf(st);
     if (sigue && sigue.slide === st.slide && sigue.m === m && !st.manual) { if (key === sigue.de) key = sigue.a; } else sigue = null;
     temaSt = st.tema || null; TEMA_ESPERA = temaSt === 'hold' || !!temaEsperando;
@@ -5312,7 +5358,21 @@ function initScreen() {
 
   const LUCES_LOCAL = 'http://127.0.0.1:8787';
   let lucesOK = null;
+  const luzCola = {};
   const link = createLink(code, 'screen', msg => {
+    if (msg.type === 'luzLocal' && msg.seq != null) {   // orden de luz: en orden, sin las viejas, y con la misma separación que en el celu
+      const q = luzCola[msg.dev] = luzCola[msg.dev] || { seq: 0, off: Infinity, offAt: 0, cadena: Promise.resolve() };
+      if (msg.seq <= q.seq) return;   // llegó tarde una orden más vieja: ya no corresponde
+      q.seq = msg.seq;
+      const ahora = Date.now(), d = ahora - (msg.t || ahora);
+      if (d < q.off || ahora - q.offAt > 20000) { q.off = d; q.offAt = ahora; }   // la demora mínima de la red (y la diferencia de relojes)
+      const meta = (msg.t || ahora) + q.off;
+      q.cadena = q.cadena.then(() => new Promise(r => setTimeout(r, Math.max(0, Math.min(400, meta - Date.now())))))
+        .then(() => fetch(LUCES_LOCAL + msg.path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: msg.body }))
+        .then(r => r.json()).then(j => { lucesOK = true; if (!j.ok) link.send({ ...j, type: 'luzLocalRes', rid: msg.rid }); })
+        .catch(() => { lucesOK = false; link.send({ type: 'luzLocalRes', rid: msg.rid, ok: false, error: 'la tele no encuentra luces.py (¿está abierto?)' }); });
+      return;
+    }
     if (msg.type === 'luzLocal') {   // orden de luz del celu → programa local de luces en esta compu
       const ctrl = new AbortController(), to = setTimeout(() => ctrl.abort(), 3000), tf = performance.now();
       fetch(LUCES_LOCAL + msg.path, { method: msg.method || 'GET', headers: { 'Content-Type': 'application/json' }, body: msg.body || undefined, signal: ctrl.signal })
@@ -5522,9 +5582,7 @@ function initScreen() {
            <div class="code-box">Código para el control<b>${code}</b></div></div>`;
     } else if (sl.k === 'previa') {
       const modo = st.previaModo || 'apagado';
-      const fondo = modo === 'apagado' ? '' : modo === 'polvo' ? '<div class="dust"></div><div class="dust d2"></div>'
-        : '<canvas class="pv-cv" id="pv-cv"></canvas><div class="pv-vig"></div>';
-      if (modo !== 'apagado' && modo !== 'polvo') setTimeout(() => { const c = stage.querySelector('#pv-cv'); if (c) previaFondo(c); }, 0);
+      const fondo = modo === 'apagado' ? '' : modo === 'polvo' ? '<div class="dust"></div><div class="dust d2"></div>' : galaHTML();   // 'hipnotico' (nombre viejo) = gala
       h = `<div class="previa">${fondo}
            <div class="previa-code" id="previa-code" ${curRev ? 'hidden' : ''}>Código para el control <b>${code}</b></div></div>`;
     } else if (sl.k === 'titulo') {
@@ -6501,9 +6559,19 @@ function initControl() {
      demás; la tele se la pasa a luces.py (http://127.0.0.1:8787) y devuelve la respuesta */
   const luzEspera = new Map();
   window.__luzRes = msg => { const p = luzEspera.get(msg.rid); if (p) { luzEspera.delete(msg.rid); p(msg); } };   // rid: el id propio de cada mensaje lo pisa el enlace
+  const luzSeq = {};
+  let luzErrAt = 0;
   function viaTele(path, opts) {
     if (!link) return Promise.reject(new Error('el celu no está conectado con la tele'));
     const id = uid();
+    if (path === '/cmd') {   // las órdenes no esperan respuesta (esperar el ida y vuelta por internet frenaba estrobos y flashes)
+      let dev = '_'; try { dev = JSON.parse(opts.body).device || '_'; } catch {}
+      luzSeq[dev] = (luzSeq[dev] || 0) + 1;
+      luzEspera.set(id, m => { if (!m.ok && Date.now() - luzErrAt > 5000) { luzErrAt = Date.now(); log('💡 Luces: ' + (m.error || 'error de luces.py'), 'e'); } });
+      setTimeout(() => luzEspera.delete(id), 5000);
+      link.send({ type: 'luzLocal', rid: id, dev, seq: luzSeq[dev], path, method: 'POST', body: opts.body || null });
+      return Promise.resolve({ ok: true });
+    }
     return new Promise((res, rej) => {
       const to = setTimeout(() => { luzEspera.delete(id); rej(new Error('la tele no respondió (¿está abierta y conectada?)')); }, 3500);
       luzEspera.set(id, m => { clearTimeout(to); m.ok ? res(m) : rej(new Error(m.error || 'error de luces.py')); });
@@ -6626,7 +6694,7 @@ function initControl() {
       if (L.tele !== false) setTimeout(() => { if (link) link.send({ type: 'flashDuro' }); }, scrDelay());
       const white = { tipo: 'blanco', brillo: 100, calidez: 100, nombre: 'flash' };   // blanco frío al máximo: lo más blanco y brillante que da
       await Promise.all(lamps.map(lamp => sendLookTo(lamp, white).catch(() => {})));
-      setTimeout(() => lamps.forEach(lamp => sendLookTo(lamp, { ...back, transicion: 0 }).catch(() => {})), L.ms == null ? 40 : L.ms);
+      setTimeout(() => lamps.forEach(lamp => sendLookTo(lamp, { ...back, transicion: 0 }).catch(() => {})), Math.max(esLocal() ? 120 : 0, L.ms == null ? 40 : L.ms));
       log('💡 flash único', 'o');
       return;
     }
@@ -7280,8 +7348,8 @@ function initControl() {
     else if (sl.k === 'gracias') h = `<div class="now-title">🙏 Tus palabras de cierre</div><p class="muted">Suena ${esc(TRACKS.gracias ? TRACKS.gracias.name : 'la música de cierre')} más bajo para que hables encima. En la tele: el logo, "Gracias" y el equipo. Cuando termines, tocá Siguiente para los créditos.</p>`;
     else if (sl.k === 'fotos') h = `${fotosTele === 0 ? '<p class="warn-big">⚠️ La tele no tiene fotos: elegí la carpeta en su pantalla de inicio (botón 📸).</p>' : ''}<div class="now-title">📸 Fotos del año</div><p class="muted">Suena ${esc(TRACKS.fotos ? TRACKS.fotos.name : 'la canción')} entera. Las fotos ${fotosTele ? `(${fotosTele})` : ''} entran a los ${mmss((D.fotosEspera || {}).desde || 0)} y en ${mmss((D.fotosEspera || {}).hasta || 0)} se acomodan todas juntas hasta el final. Es lo último del show.</p>`;
     else if (sl.k === 'cierre') h = `<div class="now-title">Créditos finales</div><p class="muted">Créditos que suben como en el cine, con la música de cierre y luz ambiente.</p>`;
-    else if (sl.k === 'previa') h = `${CORTO && CORTO.local && cortoTele === false ? '<p class="warn-big">⚠️ Falta elegir el video del corto en la tele (botón 🎞️ en su pantalla de inicio).</p>' : ''}<div class="now-title">Previa</div><p class="muted">No adelanta nada del show. Elegí cómo se ve la tele:</p>
-      <div class="players">${[['apagado', '⬛ Tele apagada'], ['hipnotico', '🌀 Hipnótica'], ['polvo', '✨ Polvo de luz']].map(([v, t]) => `<button class="pbtn ${(S.previaModo || 'apagado') === v ? 'on' : ''}" data-pm="${v}">${t}</button>`).join('')}</div>
+    else if (sl.k === 'previa') h = `${repasoHTML()}${CORTO && CORTO.local && cortoTele === false ? '<p class="warn-big">⚠️ Falta elegir el video del corto en la tele (botón 🎞️ en su pantalla de inicio).</p>' : ''}<div class="now-title">Previa</div><p class="muted">No adelanta nada del show. Elegí cómo se ve la tele:</p>
+      <div class="players">${[['apagado', '⬛ Tele apagada'], ['gala', '🥂 Gala'], ['polvo', '✨ Polvo de luz']].map(([v, t]) => `<button class="pbtn ${(S.previaModo === 'hipnotico' ? 'gala' : S.previaModo || 'apagado') === v ? 'on' : ''}" data-pm="${v}">${t}</button>`).join('')}</div>
       ${esperaHTML()}${D.previa ? (seq && seq.phase !== 'espera' && seq.phase !== 'fotos' ? `<p class="muted" style="margin-top:10px">▶ Previa en marcha · próximo: <b>${esc(seqDescribe((D.previa.pasos || [])[seq.i] || { aviso: 'nada más' }))}</b></p><button class="btn ghost small" id="seq-abort">✋ Frenar la secuencia</button>`
         : `<button class="btn" id="seq-start" style="width:100%;margin-top:10px;font-size:17px">${pruebaPrevia() ? `▶ Comenzar previa · 🧪 desde ${mmss(PRUEBA_DESDE)}` : '🎸 ' + esc((TRACKS.pista0 || {}).name || 'Comenzar previa') + ' · previa automática'}</button><p class="muted" style="margin-top:6px">${esc((D.previa.resumen) || '')}</p>
           ${PRUEBA_DESDE ? `<label class="prueba-chk${pruebaPrevia() ? ' on' : ''}"><input type="checkbox" id="prueba-previa" ${pruebaPrevia() ? 'checked' : ''}><span>🧪 Prueba: la canción arranca en ${mmss(PRUEBA_DESDE)}${pruebaPrevia() ? ' · <b>destildalo la noche del show</b>' : ''}</span></label>` : ''}`) : ''}`;
@@ -7425,6 +7493,7 @@ function initControl() {
     if ($('#pix-ya')) $('#pix-ya').addEventListener('click', () => { if (!marcado(sl) && !confirm('No marcaste a nadie. ¿Revelar igual?')) return; reveal(); });
     notaRender();
     body.querySelectorAll('[data-modo]').forEach(b => b.addEventListener('click', () => ponerModo(b.dataset.modo === '1')));
+    body.querySelectorAll('[data-rep]').forEach(b => b.addEventListener('change', () => { S.repaso = { ...(S.repaso || {}) }; S.repaso[b.dataset.rep] = b.checked; commit(); }));
     body.querySelectorAll('[data-pm]').forEach(b => b.addEventListener('click', () => { S.previaModo = b.dataset.pm; commit(); }));
     const ss = body.querySelector('#seq-start'); if (ss) ss.addEventListener('click', startPrevia);
     const e1 = body.querySelector('#esp-ini'); if (e1) e1.addEventListener('click', startEspera);
@@ -7601,6 +7670,15 @@ function initControl() {
   function seqDescribe(step) { return step.aviso || [step.pantalla && 'pantalla', step.luz && 'luz ' + step.luz, step.volumen != null && 'volumen ' + step.volumen, step.siguiente && 'arranca el show'].filter(Boolean).join(' · '); }
   /* Antes de la previa: música de espera (temas en rueda) → canción con fotos → Hold the Line (startPrevia).
      Automático: cada paso pasa solo al terminar el tema, con aviso y freno · Manual: los lanzás con los botones. */
+  /* Repaso antes de empezar (datos.js → repaso): se tilda en el celu; se borra al reiniciar la partida */
+  function repasoHTML() {
+    const L = Array.isArray(D.repaso) ? D.repaso : [];
+    if (!L.length) return '';
+    const ok = S.repaso || {}, n = L.filter((_, i) => ok[i]).length;
+    return `<details class="card-in" ${n < L.length ? 'open' : ''} style="margin:0 0 12px;padding:10px 12px;border:1px solid ${n < L.length ? 'var(--gold)' : 'rgba(255,255,255,.15)'};border-radius:10px">
+      <summary style="cursor:pointer;font-weight:700">📋 Repaso antes de empezar <span class="muted">(${n}/${L.length})</span>${n === L.length ? ' ✓' : ''}</summary>
+      ${L.map((t, i) => `<label style="display:flex;gap:10px;align-items:center;padding:7px 0;font-size:15px"><input type="checkbox" data-rep="${i}" ${ok[i] ? 'checked' : ''} style="width:20px;height:20px">${esc(t)}</label>`).join('')}</details>`;
+  }
   function esperaHTML() {
     if (!TRACKS.previa) return '';
     const fase = S.manual === 'previa' ? 1 : S.manual ? 3 : 0;
@@ -7627,7 +7705,7 @@ function initControl() {
     const ini = PREVIA.inicio || {};
     if (ini.volumen != null && !S.volListo) { S.vol = ini.volumen; $('#set-vol').value = S.vol; $('#set-vol-v').textContent = S.vol; if (link) link.send({ type: 'vol', v: S.vol }); }
     delete S.volListo; S.esperaFin = false;
-    if (ini.pantalla && !(S.previaModo === 'polvo' && ini.pantalla === 'apagado')) S.previaModo = ini.pantalla;   // las estrellas de la espera siguen hasta la hipnótica
+    if (ini.pantalla && !(S.previaModo === 'polvo' && ini.pantalla === 'apagado')) S.previaModo = ini.pantalla;   // las estrellas de la espera siguen hasta la pantalla de gala
     if (ini.pista) S.manual = ini.pista;
     const desde = pruebaPrevia() && ini.pista ? PRUEBA_DESDE : 0;
     S.desde = desde ? { k: ini.pista, t: desde } : null;

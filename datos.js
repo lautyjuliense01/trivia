@@ -110,15 +110,15 @@ window.TRIVIA = {
      y un botón para deshacer: si lo tocás, se frena toda la secuencia y seguís a mano.
      en: segundo de la pista · resta: segundos antes del final · fin: cuando termina la pista */
   previa: {
-    resumen: 'Luz de sala (tira apagada) y Hold the Line al 20 → al 1:30, pantalla hipnótica → a 1 min del final, baja la luz, prende la tira y el volumen sube hasta 70 → al terminar, arranca la apertura.',
-    inicio: { luz: 'salaInicio', pista: 'pista0', volumen: 20, pantalla: 'apagado' },   // salaInicio = luz de sala con la tira apagada; la tira prende cuando baja la luz (ambiente)
+    resumen: 'Luz de sala (tira apagada) y Hold the Line al 30 → al 1:30, pantalla de gala → a 1 min del final, baja la luz, prende la tira y el volumen sube hasta 70 → al terminar, arranca la apertura.',
+    inicio: { luz: 'salaInicio', pista: 'pista0', volumen: 30, pantalla: 'apagado' },   // volumen: también para la música de espera   // salaInicio = luz de sala con la tira apagada; la tira prende cuando baja la luz (ambiente)
     pasos: [
-      { en: 90, pantalla: 'hipnotico', aviso: 'Pantalla hipnótica' },
+      { en: 90, pantalla: 'gala', aviso: 'Pantalla de gala' },
       { resta: 60, luz: 'ambiente', volumen: 70, rampa: true, aviso: 'Luz ambiente y volumen subiendo hasta 70' },
       { fin: true, siguiente: true, aviso: 'Arranca la apertura de cine' },
     ],
     avisoSeg: 8,             // segundos de aviso antes de cada paso
-    pruebaDesde: 170,        // para probar: tildando "🧪 Prueba" en el celu, Hold the Line arranca en 2:50 (ya hipnótica, a punto de bajar la luz)
+    pruebaDesde: 170,        // para probar: tildando "🧪 Prueba" en el celu, Hold the Line arranca en 2:50 (ya en la pantalla de gala, a punto de bajar la luz)
     hastaGolpe: true,        // al terminar la previa sigue sola: apertura, fanfarria, tu entrada y el golpe (false = se frena en la apertura)
   },
 
@@ -315,6 +315,20 @@ window.TRIVIA = {
   /* ---------- Lámparas ----------
      Nombre → ID de Tuya. Los mismos IDs tienen que estar en TUYA_DEVICE del intermediario (separados por coma).
      En el control elegís si se usa una, la otra o todas juntas. */
+  /* Repaso antes de empezar: aparece en el celu, en la previa, para ir tildando (se borra al reiniciar la partida) */
+  repaso: [
+    'Apagar todas las luces que no se usan',
+    'Apagar las luces del arbolito',
+    'Volumen de la tele en 12',
+    'Abrir la ventana del balcón',
+  ],
+
+  /* Pantalla de espera "Gala" (previa): texto de arriba y frases que se van sucediendo (unos 7 s cada una) */
+  gala: {
+    arriba: 'Esta noche',
+    frases: ['La función está por comenzar', 'Pónganse cómodos', 'Algo dorado se acerca', 'Esta noche, alguien se lleva el ticket'],
+  },
+
   lamparas: {
     techo: 'eba75b70df50a7545c9thx',
     // tira LED detrás del sillón, en "DP Instruction" (funciones reales en formato texto).
@@ -366,6 +380,8 @@ window.TRIVIA = {
     barrido:     { tipo: 'efecto', modo: 'respirar', colores: [[42, 95, 40], [8, 90, 34]], paso: 0.94, respaldo: 'festejo', tele: 'ritmo', tira: { modo: 'respirar', colores: [[40, 90, 55], [12, 90, 40]], paso: 0.94 } },   // dorado ↔ carmesí
     destello:  { tipo: 'efecto', modo: 'salto', colores: [[42, 90, 100], [0, 0, 100]], paso: 0.15, respaldo: 'festejo' },  // celebración corta
     apagado:   { tipo: 'apagado' },   // apaga todo; el look siguiente las vuelve a prender solo
+    magiaTicket: { tipo: 'efecto', modo: 'respirar', colores: [[0, 0, 100], [42, 95, 100], [30, 100, 55], [48, 60, 100], [38, 95, 75]], paso: 0.3, respaldo: 'festejo',
+                   tira: { modo: 'salto', colores: [[42, 95, 100], [0, 0, 0], [30, 100, 100], [0, 0, 0], [48, 70, 100], [0, 0, 0]], paso: 0.15 } },   // aparece el ticket dorado: destellos dorados y blancos
     estrobo:   { tipo: 'efecto', modo: 'salto', colores: [[0, 0, 100], [0, 0, 0]], paso: 0, respaldo: 'festejo' },   // titila lo más rápido posible, 100 ↔ 0
     flashUnico: { tipo: 'flashUnico', ms: 40, lamparas: ['techo'], respaldo: 'festejo' },   // un solo destello blanco frío (solo techo) y vuelve a lo que había
     calido:    { tipo: 'color', h: 32, s: 75, brillo: 26, transicion: 2, respaldo: 'normal' },   // reglas y premios en juego: tenue
@@ -382,7 +398,8 @@ window.TRIVIA = {
     previa: 'salaInicio',    // al reiniciar la partida queda la luz de sala (tira apagada), lista para la previa
     presentamos: [[0, 'apagado'], [5200, 'escenario']],   // a oscuras mientras baja tu tema y, cuando entra la música western, azul de escenario
     // cine: lo arma la app sola (baja la luz y un pulso por crédito). Para personalizarlo, agregá cine: [[ms, look], ...]
-    intro: [[0, 'noche'], [15300, 'dorado'], [16500, 'destello'], [17900, 'dorado'], [19700, 'calido']],   // golpe dorado con el título (seg. 15)
+    corto: 'apagado',        // durante el corto, todo apagado (la apertura de cine después las vuelve a prender)
+    intro: [[0, 'apagado'], [14900, 'magiaTicket'], [18500, 'dorado'], [20000, 'calido']],   // fanfarria a oscuras; con el ticket dorado (seg. 15), destellos dorados
     presentacion: [[0, 'flash'], [650, 'escenario']],           // destello con cada participante
     contendientes: [[0, 'oscuro'], [1650, 'flash'], [2250, 'fiesta']],   // aparecen a oscuras y explota el festejo
     // presentador: lo arma la app según tus textos (oscuro → latido → latido rápido en "con ustedes…")
@@ -577,13 +594,14 @@ window.TRIVIA = {
       reglas: ['Cada acierto suma 100 puntos.'],
       preguntas: [
         { texto: '¿Quién fue la persona que más tickets realizó a Bioingeniería en 2026?',
-          opciones: ['Roxana Zalazar (UTIA)', 'Natalia Gutierrez (Qx)', 'Verónica Aliendro (Guardia)', 'Yanina Gonzalez (Internación y UTIN)'], correctas: [0],
+          opciones: ['Natalia Gutierrez (Qx)', 'Verónica Aliendro (Guardia)', 'Yanina Gonzalez (Internación y UTIN)', 'Roxana Zalazar (UTIA)'], correctas: [3],
           nota: 'Ranking: 1° Roxana Zalazar (UTIA), 2° Natalia Gutierrez (Qx), 3° Verónica Aliendro (Guardia), 4° Yanina Gonzalez (Internación y UTIN).' },
         { texto: '¿Qué marca tiene más equipos activos en el hospital?',
-          opciones: ['B. Braun', 'Mindray', 'Fresenius Kabi', 'Covidien'], correctas: [0],
+          opciones: ['Mindray', 'B. Braun', 'Fresenius Kabi', 'Covidien'], correctas: [1],
           nota: '145 equipos B. Braun, seguida de Mindray con 110.' },
         { texto: '¿Cuántos procedimientos operativos estándar tiene Bioingeniería? Menciónelos.',
           opciones: ['2', '3', '4', '5'], correctas: [1],
+          ciclo: [100, 50, 0, 150],   // puntaje a mano en el celu: cada toque pasa al siguiente (100 → 50 → 0 → 150 → 100…)
           nota: 'Tres: movimientos de equipo, mantenimiento preventivo (MP) y mantenimiento correctivo (MC).' },
       ],
     },
@@ -604,17 +622,21 @@ window.TRIVIA = {
       ],
       preguntas: [
         { texto: '¿Cuántos incidentes fueron realizados a Bioingeniería en el año 2026, contando todas las sedes?', respuesta: 2117,
-          nota: 'Hasta el 04/12. No cuenta los realizados por integrantes de Bioingeniería.' },
+          nota: 'En 2025 fueron 2114. (Hasta el 04/12, sin contar los realizados por integrantes de Bioingeniería.)' },
         { texto: '¿Cuántas versiones del programa de la trivia fueron realizadas?', respuesta: 'version',
           nota: 'Sale sola del número de versión de la app (se actualiza con cada versión nueva).' },
-        { texto: '¿Cuántos MP se realizaron en el año 2026 según lo cargado en GLPI, contando todas las sedes?', respuesta: 462 },
+        { texto: '¿Cuántos MP se realizaron en el año 2026 según lo cargado en GLPI, contando todas las sedes?', respuesta: 462,
+          nota: 'En 2025 fueron 196.' },
         { texto: '¿Cuál es el récord de más MP realizados en un mismo mes este año, contando todas las sedes?', respuesta: 43,
           nota: 'Fue en septiembre.' },
-        { texto: '¿Cuántos equipos activos tenemos registrados en GLPI, contando todas las sedes?', respuesta: 1755 },
-        { texto: '¿Cuántas personas distintas hicieron un incidente a Bioingeniería en 2026?', respuesta: 310 },
+        { texto: '¿Cuántos equipos activos tenemos registrados en GLPI, contando todas las sedes?', respuesta: 1755,
+          nota: 'En 2025 eran 1256: hoy son un 40% más.' },
+        { texto: '¿Cuántas personas distintas hicieron un incidente a Bioingeniería en 2026?', respuesta: 310,
+          nota: 'En 2025 fueron 287 personas. Seguimos llegando a más gente.' },
         { texto: '¿Cuántos equipos requieren mantenimiento preventivo según la planificación?', respuesta: 573,
           nota: 'De 1755 equipos activos, casi uno de cada tres.' },
-        { texto: '¿Cuántos meses de experiencia en el hospital suma el equipo de Bioingeniería, contando los meses de PPS?', respuesta: 176 },
+        { texto: '¿Cuántos meses de experiencia en el hospital suma el equipo de Bioingeniería, contando los meses de PPS?', respuesta: 176,
+          nota: 'Equivale a casi 15 años de experiencia.' },
         { texto: '¿Qué porcentaje del equipamiento que atendemos corresponde a la Red de Salud del Hospital?', respuesta: 28, unidad: '%' },
           // unidad: se agrega a la respuesta en la tele (28%).
       ],
