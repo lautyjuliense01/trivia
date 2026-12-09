@@ -112,10 +112,10 @@ window.TRIVIA = {
      y un botón para deshacer: si lo tocás, se frena toda la secuencia y seguís a mano.
      en: segundo de la pista · resta: segundos antes del final · fin: cuando termina la pista */
   previa: {
-    resumen: 'Luz de sala (tira apagada) y Hold the Line al 30 → al 1:30, pantalla de gala → a 1 min del final, baja la luz, prende la tira y el volumen sube hasta 70 → al terminar, arranca la apertura.',
+    resumen: 'Luz de sala (tira apagada) y Hold the Line al 30 → al 2:30, pantalla de gala → a 1 min del final, baja la luz, prende la tira y el volumen sube hasta 70 → al terminar, arranca la apertura.',
     inicio: { luz: 'salaInicio', pista: 'pista0', volumen: 30, pantalla: 'apagado' },   // volumen: también para la música de espera   // salaInicio = luz de sala con la tira apagada; la tira prende cuando baja la luz (ambiente)
     pasos: [
-      { en: 90, pantalla: 'gala', aviso: 'Pantalla de gala' },
+      { en: 150, pantalla: 'gala', aviso: 'Pantalla de gala' },   // a los 2:30 de Hold the Line
       { resta: 60, luz: 'ambiente', volumen: 70, rampa: true, aviso: 'Luz ambiente y volumen subiendo hasta 70' },
       { fin: true, siguiente: true, aviso: 'Arranca la apertura de cine' },
     ],
@@ -262,19 +262,29 @@ window.TRIVIA = {
      Lo que se copia en el celu con "📋 Copiar todas las calibraciones" (pegalo acá tal cual).
      Valen en cualquier celu que todavía no haya calibrado esa parte; si calibrás algo en el celu, manda lo del celu.
      (Calibradas el 05/11 con la v66) */
-  calibraciones: {
-    volumenPorPista_dB: { ronda: 11, locu_voz: -6, corto: -8, cine: 4, intro: -4, anfitrion: 9, presentacion: 12, enjuego: -5, pregunta: 9, final: 9,
-      gracias: 4, pista0: -3, pista1: -3, tension: -3, datos: -3, anfitrionVoz: -3, ganador: -2, cierre: -3, avisos: -3, locu_cuenta: 4 },
-    ritmo: { bpm: 64.8, fase: 0.071, ajuste: 0, id: 'p3l7fgvrEKM' },
-    efectosMarcados: null,
+  calibraciones: {   // copiadas del celu el 09/12 (v122)
+    volumenPorPista_dB: { ronda: 11, locu_voz: -6, corto: -8, cine: 4, intro: 3, anfitrion: 5, presentacion: 3, enjuego: -2, pregunta: 5, final: 12,
+      gracias: 2, pista0: -3, pista1: -3, tension: -3, datos: -3, anfitrionVoz: -3, ganador: -2, cierre: -3, avisos: -3, locu_cuenta: 4, previa: 5 },
+    ritmo: { bpm: 128, fase: 0.273, ajuste: 0 },
+    efectosMarcados: { id: 'p3l7fgvrEKM', t: [62.74, 89.71, 105.99, 119.48, 123.2, 134.37, 149.25] },
     frasesMarcadas: {
-      cuenta: [10.13, 12.34, 15.77, 18.26, 24.1, 26.07, 31.89, 35.89],
-      voz: [2.83, 7.03, 11.58],
+      cuenta: [9.75, 12.73, 16.13, 18.89, 24.03, 26.74, 31.71, 36.29, 41.09],
+      voz: [3.21, 7.44],
+      avisos: [0.26, 9.38, 16.54, 23.16, 33.04, 41.33, 46.25, 55.56, 66.21, 73.73, 76.97],
     },
-    bucleAjustado: {},
+    bucleAjustado: {},   // el ajuste del celu (pregunta 6,5 → 34,5) era para YouTube: con el mp3 el bucle va exacto en 8,19 → 36
     demoraRevelarMs: 0,
     volumenGeneral: 70,
-    aclaraciones: {},   // tus notas por momento (las del cuadro 📝 del celu)
+    aclaraciones: {   // tus notas por momento (las del cuadro 📝 del celu)
+      previa: 'Volumen tele: 12',
+      presentador: 'Para hablar de los participantes, pasar a la siguiente.',
+      'pregunta:2:8': 'Última pregunta de la noche',
+      'presentacion:0': 'Recibamosla a ella, ingeniera biomédica, desde San Luis. Es la vigente campeona de la edición 2025. ¿Podrá repetir la hazaña? Con ustedes, Paulina.',
+      'presentacion:1': 'Ella es ingeniera biomédica recientemente recibida. Viene de salir segunda en la trivia 2025 tras perder el desempate. Disfruta de la paz de su San Antonio querido, y aunque no quiere vernos la cara fuera del trabajo, hoy está acá por la revancha. Con ustedes, Carolina.',
+      'presentacion:2': 'Es el primer técnico de bioingeniería del servicio, el más antiguo del equipo. Con sus manos ha salvado cientos de dispositivos. ¿Podra imponer su experiencia y hacerse con la victoria? Con ustedes, Lucas.',
+      'presentacion:3': 'Llega el turno del coscoíno. Con una moto, él se recorrería todas las clínicas en un día. La última vez llegó diciendo que en una semana levantaba el hospital y se fue de acá con tan solo una vela. ¿Será que este año puede mejorar su nivel? ¿Logrará hacerse con la victoria? Con ustedes, Tomás.',
+      'presentacion:4': 'Por último, llega el turno del más reciente ingreso. Se perdió medio año y hoy tiene que dar las mismas respuestas ¿Será capaz de suponer lo que no sabe? ¿Podrá competir a la altura de los más experimentados? Tiene la suerte de principiante de su lado, con ustedes, Nicolás.',
+    },
   },
 
   /* Volumen durante la presentación de premios: al entrar, y después de cada premio (el último vale para el ticket). Al salir vuelve al de antes. */

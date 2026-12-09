@@ -1347,9 +1347,9 @@ body{background:
 .intro-title .deco-logo,.tit-in .deco-logo{width:min(72vw,1050px)}
 
 /* v119: empate de 3 o más arriba: nombres y sellos más chicos para que entren todos */
-.win-names[style*="--wn"]{flex-wrap:wrap;gap:min(2.5vw,30px)!important;max-width:96vw;margin:0 auto}
-.win-names[style*="--wn"] .script{font-size:calc(min(11vw,15vh) * 2.4 / var(--wn))!important}
-.win-names[style*="--wn"] .win-seal{transform:scale(calc(2.6 / var(--wn)));transform-origin:50% 100%}
+.win-names[style*="--wn"]{flex-wrap:nowrap;gap:min(2.5vw,30px)!important;max-width:96vw;margin:0 auto}
+.win-names.multi[style*="--wn"] .win-card .script,.win-names.multi[style*="--wn"] .win-card.sin-foto .script{font-size:calc(min(10vw,15vh) * 2.1 / var(--wn))!important}
+.win-names.multi[style*="--wn"] .win-seal{width:calc(min(19vw,27vh) * 2.4 / var(--wn))!important}
 /* v120: el ganador entra entero en el alto (antes los puestos de abajo quedaban afuera) */
 .win-pre{font-size:clamp(26px,min(4.5vw,8vh),70px)!important}
 .win-names:has(.sin-foto){margin-top:min(5vh,60px)!important;margin-bottom:min(2vh,30px)!important}
@@ -1437,6 +1437,7 @@ body{background:
     <h1 class="script ctl-title" style="font-size:30px">El Ticket Dorado</h1>
     <button class="chip" id="ctl-chip" style="border:0;cursor:pointer"><span class="dot" id="ctl-dot"></span><span id="ctl-status">Sin vincular</span> <span style="opacity:.8">🔄</span></button>
   </div>
+  <div id="ver-banner" class="warn-big" hidden style="margin:6px 0"></div>
   <p class="lead"><b class="ver" style="color:var(--gold)"></b></p>
   <div id="link-modal" hidden><div class="lm-box"><div class="lm-ico">📺</div><div class="lm-t" id="lm-t">La pantalla no responde</div><div class="lm-s" id="lm-s"></div>
     <button class="btn" id="lm-retry" style="width:100%;padding:16px 0;font-size:19px">🔄 Reconectar</button><button class="btn ghost small" id="lm-skip" style="margin-top:12px">Seguir sin pantalla (1 min)</button></div></div>
@@ -1602,7 +1603,7 @@ body{background:
 <script>
 (() => {
 'use strict';
-const VERSION = 'v122 · 09/12 00:30';
+const VERSION = 'v124 · 09/12 01:50';
 const D = window.TRIVIA;
 D.rondas = (D.rondas || []).filter(r => r && r.activa !== false && (r.preguntas || []).length);   // activa: false = la ronda no se juega
 // respuesta: 'version' en datos.js = cuántas versiones del programa se hicieron (sale solo de VERSION: v97 → 97)
@@ -1644,29 +1645,6 @@ function log(msg, kind = '') {
 }
 
 function bulbify() { return; }
-function bulbifyOld() {
-  document.querySelectorAll('.marquee').forEach(el => {
-    if (el.offsetParent === null) return;
-    el.querySelectorAll('.bulb').forEach(b => b.remove());
-    const d = 10, bw = 5, gap = 24;
-    const w = el.offsetWidth + d * 2, h = el.offsetHeight + d * 2;
-    const nx = Math.max(2, Math.round(w / gap)), ny = Math.max(2, Math.round(h / gap));
-    const pts = [];
-    for (let i = 0; i < nx; i++) pts.push([i * w / nx, 0]);
-    for (let i = 0; i < ny; i++) pts.push([w, i * h / ny]);
-    for (let i = 0; i < nx; i++) pts.push([w - i * w / nx, h]);
-    for (let i = 0; i < ny; i++) pts.push([0, h - i * h / ny]);
-    const frag = document.createDocumentFragment();
-    pts.forEach(([x, y], i) => {
-      const b = document.createElement('span');
-      b.className = 'bulb' + (i % 2 ? ' alt' : '');
-      b.style.left = (x - bw - d) + 'px';
-      b.style.top = (y - bw - d) + 'px';
-      frag.append(b);
-    });
-    el.append(frag);
-  });
-}
 let bulbT = null;
 addEventListener('resize', () => { clearTimeout(bulbT); bulbT = setTimeout(bulbify, 150); });
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(bulbify);
@@ -3546,7 +3524,6 @@ function awardsFor(q, res) {
   return (res.ok || []).map(p => ({ p, pts: ptsOf(q), exacto: false }));
 }
 const cicloOf = q => (Array.isArray(q && q.ciclo) && q.ciclo.length ? q.ciclo.map(Number) : null);
-function pointsFor(q, res) { return awardsFor(q, res).map(a => a.p); }
 function computeScores(results) {
   const sc = P.map(() => 0);
   SCRIPT.forEach(sl => { if (sl.k === 'pregunta') awardsFor(qOf(sl), results[sl.id]).forEach(a => { if (sc[a.p] !== undefined) sc[a.p] += a.pts; }); });
@@ -3763,8 +3740,6 @@ function ptLineas(txt) {
   return `<div class="pt-main" style="font-size:min(${fs}vw,108px)">${ls.map(l => `<span class="pt-l">${esc(l)}</span>`).join('')}</div>`;
 }
 const FOTO_ESTILO = (D.fotos && D.fotos.estilo) || 'duotono';
-/* Fondo de la espera (previa): seda dorada en movimiento, rayos lentos desde el centro, anillos que laten y polvo de luz.
-   Dibujado en canvas a la resolución real de la tele (sin gradientes en bandas ni pixelado). Se apaga solo al salir de la pantalla. */
 /* Pantalla de espera "Gala": frases de D.gala.frases (si no, las de abajo), cada una unos 7 s */
 /* Achica un texto si no entra en el ancho de la pantalla (fuente real, zoom y escala de Windows incluidos) */
 function ajustarAncho(el, frac = 0.9) {
@@ -3817,93 +3792,6 @@ function galaFondo(root) {
     // halo detrás del ticket
     x.fillStyle = rad(x, W / 2, H * .44, W * .3, [[0, 'rgba(255,205,115,.20)'], [.6, 'rgba(255,190,100,.06)'], [1, 'rgba(255,190,100,0)']]); x.fillRect(0, 0, W, H);
   });
-}
-function previaFondo(cv) {
-  // v-fluida: los degradados y el brillo de las motas se arman una sola vez (antes eran ~100 degradados nuevos por cuadro),
-  // todo se mueve por reloj (no por cuadro: si la compu saltea uno, no da tirones) y, si la compu no llega, baja la resolución interna.
-  const ctx = cv.getContext('2d', { alpha: false }); if (!ctx) return;
-  let W = 0, H = 0, esc = Math.min(1.5, window.devicePixelRatio || 1), cx = 0, cy = 0, R = 0, bg = null, rayG = [];
-  const sprite = (size, stops) => { const c = document.createElement('canvas'); c.width = c.height = size; const x = c.getContext('2d'), g = x.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-    stops.forEach(([o, col]) => g.addColorStop(o, col)); x.fillStyle = g; x.fillRect(0, 0, size, size); return c; };
-  const MOTA = sprite(64, [[0, 'rgba(255,236,190,1)'], [.35, 'rgba(255,200,110,.45)'], [1, 'rgba(255,180,80,0)']]);
-  const CORE = sprite(512, [[0, 'rgba(255,226,170,.5)'], [.25, 'rgba(240,170,70,.22)'], [1, 'rgba(120,60,0,0)']]);
-  const fit = () => {
-    W = cv.clientWidth || innerWidth; H = cv.clientHeight || innerHeight;
-    cv.width = Math.max(2, Math.round(W * esc)); cv.height = Math.max(2, Math.round(H * esc));
-    cx = W / 2; cy = H / 2; R = Math.hypot(W, H) / 2;
-    bg = ctx.createRadialGradient(cx, cy, 0, cx, cy, R); bg.addColorStop(0, '#2a1503'); bg.addColorStop(.45, '#120803'); bg.addColorStop(1, '#030100');
-    rayG = [.055, .04].map(op => { const g = ctx.createRadialGradient(cx, cy, R * .06, cx, cy, R);
-      g.addColorStop(0, `rgba(255,214,140,${op * 1.6})`); g.addColorStop(.5, `rgba(214,150,60,${op})`); g.addColorStop(1, 'rgba(120,70,10,0)'); return g; });
-  };
-  fit(); addEventListener('resize', fit);
-  const rnd = (a, b) => a + Math.random() * (b - a);
-  const motas = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), r: rnd(1.2, 7), v: rnd(.004, .016), f: rnd(.3, 1.3), p: rnd(0, 6.28), a: rnd(.12, .55) }));
-  const cintas = [   // y base, amplitud, velocidad, fase, cantidad de hilos, separación, brillo
-    { y: .30, a: .13, v: .11, p: 0.0, n: 34, s: .0042, o: .075 },
-    { y: .52, a: .17, v: -.08, p: 2.1, n: 46, s: .0048, o: .09 },
-    { y: .72, a: .12, v: .14, p: 4.0, n: 30, s: .0040, o: .065 },
-  ];
-  cintas.forEach(c => { c.col = Array.from({ length: c.n }, (_, k) => { const u = k / (c.n - 1), br = Math.sin(u * Math.PI);
-    return { u, off: (u - .5) * c.n * c.s, lw: 1 + 1.6 * br, st: `rgba(${(255 - 40 * u) | 0},${(196 + 30 * br) | 0},${(96 + 60 * br) | 0},${(c.o * (.35 + .65 * br)).toFixed(3)})` }; }); });
-  let prev = 0, ema = 16.7, desde = performance.now(), ajuste = performance.now();
-  const frame = ms => {
-    if (!cv.isConnected) { removeEventListener('resize', fit); return; }
-    requestAnimationFrame(frame);
-    if (window.__pvPausa) { prev = 0; return; }   // tapado por las fotos: no gasta
-    const dt = prev ? Math.min(100, ms - prev) : 16.7; prev = ms;
-    // si la compu no llega a ~50 cuadros por segundo, baja la resolución interna (el fondo es suave: no se nota) en vez de saltear cuadros
-    ema = ema * 0.95 + dt * 0.05;
-    if (ms - desde > 2500 && ms - ajuste > 3000 && ema > 21 && esc > 0.55) { esc = Math.max(0.5, esc * 0.8); ajuste = ms; fit(); }
-    const t = ms / 1000;
-    ctx.setTransform(esc, 0, 0, esc, 0, 0);
-    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
-    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-    ctx.globalCompositeOperation = 'lighter';
-    // rayos: dos abanicos que giran lento en sentidos opuestos
-    [[18, .020], [11, -.013]].forEach(([n, vel], q) => {
-      ctx.fillStyle = rayG[q]; ctx.beginPath();
-      for (let i = 0; i < n; i++) {
-        const a = t * vel + i * 6.2832 / n + q, w = 6.2832 / n * (.22 + .12 * Math.sin(t * .2 + i * 1.7 + q));
-        ctx.moveTo(cx, cy); ctx.lineTo(cx + R * Math.cos(a - w), cy + R * Math.sin(a - w)); ctx.lineTo(cx + R * Math.cos(a + w), cy + R * Math.sin(a + w)); ctx.closePath();
-      }
-      ctx.fill();
-    });
-    // seda: cintas de hilos dorados que ondulan
-    ctx.lineCap = 'round';
-    const paso = Math.max(16, W / 90);
-    cintas.forEach(c => {
-      const ph = t * c.v + c.p;
-      c.col.forEach(h => {
-        ctx.strokeStyle = h.st; ctx.lineWidth = h.lw; ctx.beginPath();
-        for (let x = -20; x <= W + 20 + paso; x += paso) {
-          const X = x / W;
-          const y = (c.y + h.off * (1 + .8 * Math.sin(X * 3.1 + ph * 1.3)) + c.a * Math.sin(X * 2.4 + ph + h.u * .9) * .6 + c.a * .4 * Math.sin(X * 5.3 - ph * 1.7 + h.u * 1.6)) * H;
-          x === -20 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-        }
-        ctx.stroke();
-      });
-    });
-    // anillos que salen del centro, como un latido lento
-    ctx.lineWidth = 1.5;
-    for (let i = 0; i < 4; i++) {
-      const p = ((t / 11 + i / 4) % 1), r = R * (.05 + .85 * p);
-      ctx.strokeStyle = `rgba(255,214,150,${(.22 * Math.sin(p * Math.PI) ** 2).toFixed(3)})`;
-      ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.2832); ctx.stroke();
-    }
-    // corazón de luz
-    const rc = R * .42 * (.85 + .15 * Math.sin(t * .7));
-    ctx.drawImage(CORE, cx - rc, cy - rc, rc * 2, rc * 2);
-    // polvo de luz que sube y titila (velocidad por reloj: ~igual que antes a 30 cuadros por segundo)
-    const k = dt / 33.3;
-    motas.forEach(m => {
-      m.y -= m.v * .03 * k; if (m.y < -.05) { m.y = 1.05; m.x = Math.random(); }
-      const x = (m.x + .02 * Math.sin(t * m.f + m.p)) * W, y = m.y * H, s = m.r * 3;
-      ctx.globalAlpha = Math.max(0, m.a * (.55 + .45 * Math.sin(t * m.f * 2 + m.p)));
-      ctx.drawImage(MOTA, x - s, y - s, s * 2, s * 2);
-    });
-    ctx.globalAlpha = 1;
-  };
-  requestAnimationFrame(frame);
 }
 /* Dibuja la foto con "bl" cuadraditos a lo ancho (0 = nítida). Al cambiar de nivel se aclara en unos pasos, no de golpe. */
 const pixImgs = {}, pixData = {};
@@ -4569,6 +4457,7 @@ function createDirector(music, fx) {
       if (fx && lastMoment === 'redoble') fx.stop(150);
       const fd = FUNDIDOS[m] && lastMoment !== m ? FUNDIDOS[m] : 0;
       const fdEsp = ['previa', 'fotos'].includes(lastKey) && key && key !== lastKey && m.startsWith('manual:') ? (FUNDIDOS.espera || 3000) : 0;   // música de espera → Hold the Line: se va apagando, no corta   // ej.: antes de presentar a los participantes, tu tema baja en 5 s
+      if (!key && music.current()) log(`🎵 Se apaga «${(TRACKS[music.current()] || {}).name || music.current()}» (${window.__momento || m})`, '');
       key ? music.play(key, { ...(st.desde && st.desde.k === key ? { from: st.desde.t } : {}), xfade: desdeQ ? XF : (fd || fdEsp) }) : music.stop(desdeQ ? XF : (fd || 900));
     }
     lastKey = key; lastMoment = m;
@@ -4622,6 +4511,30 @@ function initScreen() {
 
   const fxPlayer = !ESPEJO && Object.values(TRACKS).length && (TRACKS.redoble || TRACKS.anfitrionVoz || TRACKS.muletilla) ? createMusic('yt-fx', TRACKS, () => {}, () => {}) : null;
   const direct = createDirector(music, fxPlayer);
+  /* v123: vigía de la música. La música va atada a la pantalla: si suena un tema que no corresponde a la pantalla que se ve
+     (por un mensaje perdido, un orden raro o lo que sea), a los pocos segundos se apaga solo y queda anotado en el celu.
+     Espera 9 s después de cada cambio de pantalla para no pisar los fundidos (el más largo es de 5 s). */
+  let vigiaCambio = 0, vigiaDesde = 0;
+  const musicaPermitida = st => {
+    const ks = new Set(), add = k => { if (k && TRACKS[k]) { ks.add(k); if (TRACKS[k].despues) ks.add(TRACKS[k].despues); } };
+    try { add(musicKeyOf(st)); } catch {}
+    if (st.manual) add(st.manual);
+    for (const step of [null, 'espera', 'golpe', 'pregunta', 'pizarras', 'tension', 'redoble', 'revelado', 'suspenso']) for (const sub of [0, 99]) { try { add(musicKeyOf({ slide: st.slide, step, sub, results: st.results || {} })); } catch {} }
+    try { add(musicKeyOf({ slide: st.slide, overlay: 'marcador', results: st.results || {} })); } catch {}
+    if (isQ(SCRIPT[st.slide] || {})) { add('respuesta'); add((D.momentos || {}).revelado); }
+    if ((SCRIPT[st.slide] || {}).k === 'previa') { add('previa'); Object.keys(TRACKS).filter(k => /^pista\d/.test(k)).forEach(add); }
+    return ks;
+  };
+  setInterval(() => {
+    if (ESPEJO || !cur || cur.slide < 0 || negroHold || Date.now() - vigiaCambio < 9000) { vigiaDesde = 0; return; }
+    const k = music.current();
+    if (!k || musicaPermitida(cur).has(k)) { vigiaDesde = 0; return; }
+    if (!vigiaDesde) { vigiaDesde = Date.now(); return; }
+    if (Date.now() - vigiaDesde < 3000) return;
+    vigiaDesde = 0;
+    log(`🎵 Sonaba «${(TRACKS[k] || {}).name || k}», que no es de esta pantalla (${(SCRIPT[cur.slide] || {}).label}): la apago`, 'e');
+    music.stop(1500);
+  }, 1000);
   if (fxPlayer) music.setPartner(fxPlayer);
   music.setLoopCfg({
     dual: () => (cur && cur.bucleModo ? cur.bucleModo === 2 : D.bucleApoyo === true),
@@ -5591,7 +5504,7 @@ function initScreen() {
   const pingLuces = () => { if (ESPEJO || ENSAYO) return; const c = new AbortController(); setTimeout(() => c.abort(), 1500);
     fetch(LUCES_LOCAL + '/', { signal: c.signal }).then(r => r.json()).then(j => { lucesOK = !!(j && j.ok); }).catch(() => { lucesOK = false; }); };
   setTimeout(pingLuces, 1200); setInterval(pingLuces, 10000);
-  setInterval(() => link.send({ type: 'hello', ver: cur && cur.slide >= 0 ? cur.slide : undefined, negro: !!negroHold, luces: lucesOK == null ? undefined : lucesOK, faltan: music.fallidos(), corto: CORTO && CORTO.local ? (cortoURL ? cortoNombre : false) : null, fotos: TRACKS.fotos ? fotosURLs.length : null }), 3000);
+  setInterval(() => link.send({ type: 'hello', v: VERSION, ver: cur && cur.slide >= 0 ? cur.slide : undefined, negro: !!negroHold, luces: lucesOK == null ? undefined : lucesOK, faltan: music.fallidos(), corto: CORTO && CORTO.local ? (cortoURL ? cortoNombre : false) : null, fotos: TRACKS.fotos ? fotosURLs.length : null }), 3000);
   window.__logSink = (text, kind) => link.send({ type: 'log', text, kind });
 
   $('#unlock-btn').addEventListener('click', async () => {
@@ -5659,6 +5572,7 @@ function initScreen() {
     if (st.slide !== revLocal) revLocal = null;
     const sl = SCRIPT[st.slide] || SCRIPT[0];
     const changed = st.slide !== cur.slide;
+    if (changed || st.manual !== cur.manual || st.step !== cur.step) vigiaCambio = Date.now();
     if (changed && (SCRIPT[cur.slide] || {}).k === 'previa' && sl.k !== 'previa') {   // v120: la previa no se corta: se desvanece sobre lo nuevo
       const pv = stage.querySelector('.previa');
       if (pv) {
@@ -6381,6 +6295,7 @@ function initControl() {
     lastHello = 0; linkAt = Date.now();
     link = createLink(code, 'control', msg => {
       if (msg.type === 'hello' && msg.ver != null) teleEn(msg.ver, msg.negro);
+      if (msg.type === 'hello' && msg.v) { verTele = msg.v; verBanner(); }
       if (msg.type === 'luzLocalRes') { if (window.__luzRes) window.__luzRes(msg); return; }
       if (msg.type === 'hello' && msg.luces !== undefined && msg.luces !== lucesTele) {
         if (lucesTele !== undefined || !msg.luces) log(msg.luces ? '💡 La tele encontró el programa de luces (luces.py)' : '💡 La tele no encuentra luces.py: abrilo en la compu de la tele («Luces Trivia») o las luces no van a andar en modo local', msg.luces ? 'o' : 'e');
@@ -6488,6 +6403,18 @@ function initControl() {
       if (Date.now() - teleAviso > 20000) { teleAviso = Date.now(); log(`⚠️ La tele mostraba «${(SCRIPT[i] || {}).label}» y el celu está en «${SCRIPT[S.slide].label}»: le reenvié el estado`, 'e'); }
     }
   }
+  /* v123: versiones. Si la tele y el celu tienen versiones distintas (una se recargó y la otra no), muchas cosas fallan de formas
+     raras: queda un cartel rojo fijo arriba. Y cada 90 s se fija si en GitHub hay una versión más nueva que la que está abierta. */
+  let verTele = null, verNueva = null;
+  function verBanner() {
+    const el = $('#ver-banner'); if (!el) return;
+    const msgs = [];
+    if (verTele && verTele !== VERSION) msgs.push(`⚠️ La tele tiene <b>${esc(verTele)}</b> y el celu <b>${esc(VERSION)}</b>: recargá las dos (en la tele, Ctrl+Shift+R) para que coincidan.`);
+    if (verNueva && verNueva !== VERSION) msgs.push(`🆕 Hay una versión más nueva en GitHub (<b>${esc(verNueva)}</b>): recargá el celu y la tele.`);
+    el.innerHTML = msgs.join('<br>'); el.hidden = !msgs.length;
+  }
+  const buscarVersion = () => fetch('index.html?nv=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { const m = /const VERSION = '([^']+)'/.exec(t || ''); if (m) { verNueva = m[1]; verBanner(); } }).catch(() => {});
+  if (location.protocol.startsWith('http')) { setTimeout(buscarVersion, 5000); setInterval(buscarVersion, 90000); }
   function sendState() { if (link) link.send({ type: 'state', state: S, ver: VERSION, sid: slideId(S.slide) }); }
   // Control del medio que esté sonando en la tele (canción o corto): adelantar, volver, pausar o tocar la barra para ir a un punto
   let medNow = null;
@@ -7216,7 +7143,6 @@ function initControl() {
     S.step = 'redoble'; commit();
     revealT = setTimeout(() => { S.step = 'revelado'; commit(); }, wait);
   }
-  function tieNow() { return tieSlots(S.results).length > 0; }
   // qué partes del final hacen falta según cómo quedó el marcador
   function hace(sl) {
     if (!sl) return false;
@@ -7441,9 +7367,16 @@ function initControl() {
     }
     const i = nextIndex(S.slide, -1);
     if (i < 0) return;
+    // v124: al volver atrás, la misma limpieza que al avanzar (antes quedaban el aviso de "la respuesta sale en…", el volumen
+    // de los premios y los marcados de otra pantalla)
+    if (revPlan) revDone();
+    S.crMarcar = false; S.calib = false; S.marcar = false; S.bucleCal = null; S.tema = null; cortoFalla = null; cortoProg = null;
     S.slide = i; S.overlay = null; S.manual = null; S.desde = null;
     S.step = isQ(SCRIPT[i]) || SCRIPT[i].k === 'ganador' ? 'revelado' : (SCRIPT[i].k === 'presentador' ? 'espera' : null);
     S.sub = SCRIPT[i].k === 'cuenta' ? cuentaPasos(S.results).length : SCRIPT[i].k === 'reglas' ? rulesCards().length : SCRIPT[i].k === 'programa' ? PROGRAMA.length : SCRIPT[i].k === 'enjuego' ? ENJ().length + 1 + (D.ticketDorado ? 1 : 0) : 0;
+    if (SCRIPT[i].k === 'enjuego') { if (S.volBase == null) S.volBase = S.vol; volA(enjVol(S.sub), 1500); }
+    else if (S.volBase != null) { volA(S.volBase, 2500); S.volBase = null; }
+    asegurarModo();
     clearTimeout(revealT);
     commit();
   }
@@ -8029,10 +7962,6 @@ function initControl() {
   const GOLPE_TEMA = D.presentador && D.presentador.golpeTema != null ? D.presentador.golpeTema : null;
   let golpeFallbackT = null;
   const golpeRespaldo = () => {};   // v108: el golpe ya no sale solo (lo das vos con el botón)
-  function startApertura() {
-    S.auto = true; seq = { phase: 'apertura', pending: false };
-    log('🤖 Automático hasta tu entrada (el golpe lo das vos)', 'o'); renderControl();
-  }
   $('#seq-undo').addEventListener('click', () => {
     const enVoz = SCRIPT[S.slide].k === 'presentador' && S.step !== 'golpe' && !S.tema && !temaSuena();
     abortSeq();
