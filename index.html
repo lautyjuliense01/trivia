@@ -1393,6 +1393,7 @@ body{background:
     <div class="row mus-ctl"><button class="pbtn" data-med="seek" data-v="-10">⏪ 10 s</button><button class="pbtn" data-med="toggle">⏯</button><button class="pbtn" data-med="seek" data-v="10">10 s ⏩</button></div>
     <div class="row mus-vol"><span class="muted">🔊</span><input type="range" id="set-vol" min="0" max="100" step="1" aria-label="Volumen de la música"><b id="set-vol-v"></b></div>
     <div class="muted" id="mus-fx" style="margin-top:4px"></div>
+    <div id="mus-faltan" hidden style="margin-top:6px;color:#ff8a7a;font-size:13px"></div>
   </div>
 
   <div class="card">
@@ -1440,7 +1441,8 @@ body{background:
       <div id="ty-looks" style="margin-top:8px"></div>
       <details style="margin-top:16px"><summary>⚙️ Conexión y demoras</summary><div style="margin-top:10px">
       <h2>Tuya directo</h2>
-      <input type="text" id="ty-url" placeholder="Dirección del intermediario (https://…workers.dev)" autocomplete="off" style="width:100%;margin-bottom:8px">
+      <input type="text" id="ty-url" placeholder="local (luces.py en la compu de la tele) o https://…workers.dev" autocomplete="off" style="width:100%;margin-bottom:8px">
+      <p class="muted" style="font-size:12.5px;margin:0 0 8px">Escribí <b>local</b> para manejar las lámparas sin la nube: las órdenes van a la tele y ella se las pasa a <code>luces.py</code>. En local la clave no hace falta.</p>
       <div class="row">
         <input type="password" id="ty-key" placeholder="Clave de la trivia" autocomplete="off">
         <button class="btn" id="ty-test">Probar</button>
@@ -1526,7 +1528,7 @@ body{background:
 <script>
 (() => {
 'use strict';
-const VERSION = 'v108 · 08/12 20:15';
+const VERSION = 'v112 · 08/12 21:50';
 const D = window.TRIVIA;
 D.rondas = (D.rondas || []).filter(r => r && r.activa !== false && (r.preguntas || []).length);   // activa: false = la ronda no se juega
 // respuesta: 'version' en datos.js = cuántas versiones del programa se hicieron (sale solo de VERSION: v97 → 97)
@@ -1835,7 +1837,7 @@ function createMusic(containerId, tracks, onLabel, onMutedBlock, onEnded, conApo
     }, 60);
   }
   /* ===== Temas desde archivo (WebAudio): el bucle empalma al sample, sin hueco ===== */
-  const fileBufs = {};
+  const fileBufs = {}, fallidos = new Set();   // mp3 que no se pudieron cargar (esos suenan desde YouTube)
   let F = null;   // tema de archivo sonando: { key, src, g, buf, anchorCtx, anchorPos, loop, rate, paused, pausedPos }
   const fileTrack = key => conApoyoBucle && tracks[key] && tracks[key].archivo;
   function loadBuf(key) {
@@ -1870,9 +1872,15 @@ function createMusic(containerId, tracks, onLabel, onMutedBlock, onEnded, conApo
             for (let i = 0; i < n; i++) { const k = (i + 1) / n, g1 = Math.cos(k * Math.PI / 2), g2 = Math.sin(k * Math.PI / 2); d[B - n + i] = d[B - n + i] * g1 + d[A - n + i] * g2; }
           }
         }
+        // v110: fin real del tema (muchos mp3 terminan con 2-5 s de silencio): ahí se da por terminado y entra lo que sigue
+        { const d0 = b.getChannelData(0), d1 = b.numberOfChannels > 1 ? b.getChannelData(1) : d0, sr = b.sampleRate, w = Math.round(sr * 0.05), lim = Math.pow(10, -50 / 20);
+          let fin = b.length;
+          for (let e = b.length; e - w > 0; e -= w) { let q = 0; for (let i = e - w; i < e; i++) q += d0[i] * d0[i] + d1[i] * d1[i]; if (Math.sqrt(q / (2 * w)) > lim) { fin = e; break; } }
+          tracks[key].finReal = (b.length - fin) / sr > 0.5 ? Math.min(b.duration, fin / sr + 0.15) : null; }
+        fallidos.delete(tracks[key].archivo);
         return (fileBufs[key] = b);
       })
-      .catch(e => { delete fileBufs[key]; log(`No pude cargar ${tracks[key].archivo}: ${e.message || e}. Uso YouTube.`, 'e'); throw e; });
+      .catch(e => { delete fileBufs[key]; fallidos.add(tracks[key].archivo); log(`No pude cargar ${tracks[key].archivo}: ${e.message || e}. Uso YouTube.`, 'e'); throw e; });
     return fileBufs[key];
   }
   setTimeout(() => Object.keys(tracks).forEach(k => { if (fileTrack(k)) loadBuf(k).catch(() => {}); }), 1500);
@@ -1923,9 +1931,20 @@ function createMusic(containerId, tracks, onLabel, onMutedBlock, onEnded, conApo
     const buf = await loadBuf(key);
     if (current !== key) return;
     fStart(key, buf, opts.from != null ? opts.from : (tracks[key].start || 0), !opts.instant);
+    const bq = tracks[key].bucle;
+    if (bq && !fPlay.dicho[key]) { fPlay.dicho[key] = true; log(`🔁 ${tracks[key].name}: suena desde el mp3, bucle exacto (en el ${bq[1]} vuelve al ${bq[0]})`, 'o'); }
     onLabel && onLabel('♪ ' + tracks[key].name + ' (archivo)');
     if (window.__onTrackPlaying) { try { window.__onTrackPlaying(key); } catch {} }
   }
+  // el tema llegó a su fin real (después solo queda silencio en el mp3): termina ya, como si se hubiera acabado el archivo
+  setInterval(() => {
+    if (!F || F.paused || F.killed || F.src.loop) return;
+    const key = F.key, fr = tracks[key].finReal;
+    if (!fr || fPos() < fr) return;
+    fKill(150);
+    if (current === key) { current = null; onLabel && onLabel('Música: —'); if (onEnded) { try { onEnded(key); } catch {} } }
+  }, 50);
+  fPlay.dicho = {};
   function fSeek(t) { if (!F) return; const f = F; fStart(f.key, f.buf, t, false, f.loop || (tracks[f.key].bucle && loopOn)); }
   async function play(key, opts = {}) {
     const tr = tracks[key];
@@ -2025,7 +2044,7 @@ function createMusic(containerId, tracks, onLabel, onMutedBlock, onEnded, conApo
   }
 
   function status() {
-    if (F && current === F.key) return { key: F.key, name: tracks[F.key].name, t: fPos(), d: F.buf.duration, loop: F.loop };
+    if (F && current === F.key) return { key: F.key, name: tracks[F.key].name, t: fPos(), d: tracks[F.key].finReal || F.buf.duration, loop: F.loop };   // d: hasta donde suena (sin el silencio del final)
     if (!ready || !current) return null;
     let t = 0, d = 0;
     try { t = player.getCurrentTime() || 0; d = player.getDuration() || 0; } catch {}
@@ -2158,7 +2177,7 @@ function createMusic(containerId, tracks, onLabel, onMutedBlock, onEnded, conApo
   function ramp(to, ms) { if (F) { musicVol = to; fFade(lv(), Math.max(300, ms)); return; } if (!ready) return; rampOn = true; musicVol = to; fadeTo(lv(), Math.max(300, ms)).then(() => { rampOn = false; }); }
   function cancelRamp() { if (!rampOn) return; clearInterval(fadeTimer); rampOn = false; }
   function setLevel(now) { if (F) { fFade(lv(), now ? 30 : 300); return; } if (!ready || !current) return; try { if (needsFadeIn) return; if (now) { clearInterval(fadeTimer); player.setVolume(lv()); } else fadeTo(lv(), 300); } catch {} }
-  return { play, stop, boost, cue, enableSound, status, setLevel, ramp, cancelRamp, duck, pos, release, relock, seek, toggle, rate, setPartner, setLoopCfg, lend, raw: () => player, isLent: () => !!lentTo, looping: () => (F ? F.loop : loopOn), isReady: () => ready, current: () => current };
+  return { play, stop, boost, cue, fallidos: () => [...fallidos].sort(), enableSound, status, setLevel, ramp, cancelRamp, duck, pos, release, relock, seek, toggle, rate, setPartner, setLoopCfg, lend, raw: () => player, isLent: () => !!lentTo, looping: () => (F ? F.loop : loopOn), isReady: () => ready, current: () => current };
 }
 
 
@@ -3438,8 +3457,10 @@ function awardsFor(q, res) {
   }
   if (q.tipo === 'pixel') { const pp = pixPuntos(q); return (res.ok || []).map(p => { const niv = +((res.niv || {})[p] || 0), desc = +((res.desc || {})[p] || 0);
     return { p, pts: Math.max(0, pp[Math.min(pp.length - 1, niv)] - desc), exacto: false, niv, desc }; }); }   // desc: lo que descontaste por respuesta incompleta
+  if (cicloOf(q)) return (res.ok || []).map(p => ({ p, pts: +((res.pts || {})[p] || 0), exacto: false })).filter(a => a.pts > 0);   // puntaje por toques (ej.: los que mencionan)
   return (res.ok || []).map(p => ({ p, pts: ptsOf(q), exacto: false }));
 }
+const cicloOf = q => (Array.isArray(q && q.ciclo) && q.ciclo.length ? q.ciclo.map(Number) : null);
 function pointsFor(q, res) { return awardsFor(q, res).map(a => a.p); }
 function computeScores(results) {
   const sc = P.map(() => 0);
@@ -3599,7 +3620,8 @@ function aplicarBucleAj(st) {
   Object.entries(TRACKS).forEach(([k, t]) => {
     if (t.bucle0 === undefined) t.bucle0 = t.bucle;
     const aj = st && st.bucleAj && st.bucleAj[k];
-    t.bucle = Array.isArray(aj) && aj[1] > aj[0] ? aj.slice() : t.bucle0;
+    // con mp3 el bucle es exacto (medido en el audio): no se usan ajustes del celu, que eran para YouTube y corrían el salto
+    t.bucle = Array.isArray(aj) && aj[1] > aj[0] && !t.archivo ? aj.slice() : t.bucle0;
   });
 }
 const mmssD = t => Math.floor(t / 60) + ':' + (t % 60).toFixed(1).padStart(4, '0');
@@ -5288,7 +5310,17 @@ function initScreen() {
     $('#tint-dark').style.opacity = dark.toFixed(2);
   }
 
+  const LUCES_LOCAL = 'http://127.0.0.1:8787';
+  let lucesOK = null;
   const link = createLink(code, 'screen', msg => {
+    if (msg.type === 'luzLocal') {   // orden de luz del celu → programa local de luces en esta compu
+      const ctrl = new AbortController(), to = setTimeout(() => ctrl.abort(), 3000);
+      fetch(LUCES_LOCAL + msg.path, { method: msg.method || 'GET', headers: { 'Content-Type': 'application/json' }, body: msg.body || undefined, signal: ctrl.signal })
+        .then(r => r.json()).then(j => { lucesOK = true; link.send({ ...j, type: 'luzLocalRes', rid: msg.rid }); })
+        .catch(e => { lucesOK = false; link.send({ type: 'luzLocalRes', rid: msg.rid, ok: false, error: e.name === 'AbortError' ? 'luces.py no respondió' : 'la tele no encuentra luces.py (¿está abierto?)' }); })
+        .finally(() => clearTimeout(to));
+      return;
+    }
     if (msg.type === 'luz') { applyTint(msg.L || LOOKS[msg.look], msg.ms); return; }
     if (msg.type === 'vol') { music.cancelRamp(); musicVol = msg.v; music.setLevel(true); if (fxPlayer) fxPlayer.setLevel(true); cortoVol(); locuVol(); return; }
     if (msg.type === 'volRamp') { if (msg.cancel) music.cancelRamp(); else music.ramp(msg.to, msg.ms); return; }
@@ -5331,7 +5363,11 @@ function initScreen() {
     if (st === 'ok') link && link.send({ type: 'ping' });
   }, { auto: (D.conexion || {}).pantallaAuto !== false });   // la pantalla rehace sola un servidor caído (no se puede tocar durante el show)
   if (ESPEJO) link.send = () => {};   // el espejo no le avisa nada a nadie
-  setInterval(() => link.send({ type: 'hello', corto: CORTO && CORTO.local ? (cortoURL ? cortoNombre : false) : null, fotos: TRACKS.fotos ? fotosURLs.length : null }), 3000);
+  // ¿está corriendo luces.py en esta compu? (la primera vez Chrome puede pedir permiso para acceder a la red local: Permitir)
+  const pingLuces = () => { if (ESPEJO || ENSAYO) return; const c = new AbortController(); setTimeout(() => c.abort(), 1500);
+    fetch(LUCES_LOCAL + '/', { signal: c.signal }).then(r => r.json()).then(j => { lucesOK = !!(j && j.ok); }).catch(() => { lucesOK = false; }); };
+  setTimeout(pingLuces, 1200); setInterval(pingLuces, 10000);
+  setInterval(() => link.send({ type: 'hello', luces: lucesOK == null ? undefined : lucesOK, faltan: music.fallidos(), corto: CORTO && CORTO.local ? (cortoURL ? cortoNombre : false) : null, fotos: TRACKS.fotos ? fotosURLs.length : null }), 3000);
   window.__logSink = (text, kind) => link.send({ type: 'log', text, kind });
 
   $('#unlock-btn').addEventListener('click', async () => {
@@ -6101,6 +6137,19 @@ function initControl() {
     link && link.stop();
     lastHello = 0; linkAt = Date.now();
     link = createLink(code, 'control', msg => {
+      if (msg.type === 'luzLocalRes') { if (window.__luzRes) window.__luzRes(msg); return; }
+      if (msg.type === 'hello' && msg.luces !== undefined && msg.luces !== lucesTele) {
+        if (lucesTele !== undefined || !msg.luces) log(msg.luces ? '💡 La tele encontró el programa de luces (luces.py)' : '💡 La tele no encuentra luces.py: abrilo en la compu de la tele («Luces Trivia») o las luces no van a andar en modo local', msg.luces ? 'o' : 'e');
+        lucesTele = msg.luces;
+      }
+      if (msg.type === 'hello' && Array.isArray(msg.faltan)) {   // mp3 que la tele no encontró: avisa (antes el aviso salía antes de que el celu se conectara y no se veía)
+        const fl = msg.faltan.join(', ');
+        if (fl !== faltanTele) {
+          faltanTele = fl; const el = $('#mus-faltan'); el.hidden = !fl;
+          el.innerHTML = fl ? `⚠️ La tele no encontró <b>${esc(fl)}</b>: esos temas suenan desde YouTube y los bucles se cortan. Subilos al repositorio con ese nombre exacto y recargá la tele.` : '';
+          if (fl) log('⚠️ La tele no encontró: ' + fl + ' (suenan desde YouTube, con hueco en los bucles)', 'e');
+        }
+      }
       if (msg.type === 'hello') { lastHello = Date.now(); if (msg.corto !== undefined && msg.corto !== cortoTele) { cortoTele = msg.corto; renderControl(); } if (msg.fotos !== undefined && msg.fotos !== fotosTele) { fotosTele = msg.fotos; renderControl(); } }
       if (msg.type === 'ping') { lastHello = Date.now(); sendState(); }
       if (msg.type === 'log') { lastHello = Date.now(); log('📺 ' + msg.text, msg.kind || ''); }
@@ -6444,10 +6493,25 @@ function initControl() {
   tyScr.addEventListener('input', () => store.set('ty_scr', +tyScr.value || 0));
   const scrDelay = () => Math.max(0, lat() - 250 + (+tyScr.value || 0));
   const lat = () => +tyLat.value || 0;
-  const tuyaReady = () => !!(tyUrl.value.trim() && tyKey.value.trim());
+  const esLocal = () => /^(local|https?:\/\/(127\.0\.0\.1|localhost))/i.test(tyUrl.value.trim());
+  const tuyaReady = () => esLocal() || !!(tyUrl.value.trim() && tyKey.value.trim());
   const tyBase = () => tyUrl.value.trim().replace(/\/+$/, '');
 
+  /* Luces locales: el celu no llega a la compu de la tele por la red, así que la orden va por la misma conexión que todo lo
+     demás; la tele se la pasa a luces.py (http://127.0.0.1:8787) y devuelve la respuesta */
+  const luzEspera = new Map();
+  window.__luzRes = msg => { const p = luzEspera.get(msg.rid); if (p) { luzEspera.delete(msg.rid); p(msg); } };   // rid: el id propio de cada mensaje lo pisa el enlace
+  function viaTele(path, opts) {
+    if (!link) return Promise.reject(new Error('el celu no está conectado con la tele'));
+    const id = uid();
+    return new Promise((res, rej) => {
+      const to = setTimeout(() => { luzEspera.delete(id); rej(new Error('la tele no respondió (¿está abierta y conectada?)')); }, 3500);
+      luzEspera.set(id, m => { clearTimeout(to); m.ok ? res(m) : rej(new Error(m.error || 'error de luces.py')); });
+      link.send({ type: 'luzLocal', rid: id, path, method: opts.method || 'GET', body: opts.body || null });
+    });
+  }
   async function tuyaFetch(path, opts = {}) {
+    if (esLocal()) return viaTele(path, opts);
     const ctrl = new AbortController(), to = setTimeout(() => ctrl.abort(), 3000);
     try {
       const r = await fetch(tyBase() + path, { ...opts, headers: { 'Content-Type': 'application/json', 'X-Trivia-Key': tyKey.value.trim() }, signal: ctrl.signal });
@@ -6886,8 +6950,8 @@ function initControl() {
   function marcPend() { const sl = SCRIPT[S.slide], n = SCRIPT[S.slide + 1]; return MARC_OPC && isQ(sl) && S.step === 'revelado' && !S.overlay && n && n.k === 'marcador' ? n : null; }
   // cómo viene la partida: diferencia entre el 1° y el 2° contra lo que queda en juego (lo máximo que puede sumar uno solo)
   function marcAyuda() {
-    const g = rankGroups(S.results), quedan = SCRIPT.slice(S.slide + 1).filter(x => x.k === 'pregunta').map(qOf).reduce((a, q) => a + (q.tipo === 'aprox' ? exactoOf(q) : ptsOf(q)), 0);
-    const una = Math.max(PTS.comun, ...SCRIPT.slice(S.slide + 1).filter(x => x.k === 'pregunta').map(qOf).map(q => q.tipo === 'aprox' ? exactoOf(q) : ptsOf(q)));
+    const g = rankGroups(S.results), quedan = SCRIPT.slice(S.slide + 1).filter(x => x.k === 'pregunta').map(qOf).reduce((a, q) => a + (q.tipo === 'aprox' ? exactoOf(q) : cicloOf(q) ? Math.max(...cicloOf(q)) : ptsOf(q)), 0);
+    const una = Math.max(PTS.comun, ...SCRIPT.slice(S.slide + 1).filter(x => x.k === 'pregunta').map(qOf).map(q => q.tipo === 'aprox' ? exactoOf(q) : cicloOf(q) ? Math.max(...cicloOf(q)) : ptsOf(q)));
     const top = g[0], seg = g[1], dif = top && seg ? top.score - seg.score : 0;
     let txt;
     if (!top || top.score === 0) txt = 'Nadie sumó todavía: mostrarlo no aporta mucho.';
@@ -6904,7 +6968,7 @@ function initControl() {
     return i;
   }
 
-  let revealT = null, musNow = null, revPlan = null, revTick = null, cortoProg = null, bucleOpen = false, cortoTele = null, fotosTele = null;
+  let revealT = null, musNow = null, revPlan = null, revTick = null, cortoProg = null, bucleOpen = false, cortoTele = null, fotosTele = null, faltanTele = '', lucesTele;
   /* Pregunta con tema en bucle: la luz pasa a tensión en el tramo final y la respuesta cae en el segundo "revela" del tema.
      La tele es la que revela en el segundo justo; el celu programa las lámparas con lo que le dice la tele. */
   function revSchedule(msRev, msTen) {
@@ -7308,6 +7372,7 @@ function initControl() {
           <b>En cada nivel:</b> "¿Alguien se anima?" → el que quiere escribe y da vuelta la pizarra → las mirás. Si alguno acertó, lo marcás abajo y tocás 🎯. Si nadie, Siguiente y se aclara. El que erró, queda afuera de esta foto.</p>
           <div class="pix-ctl"><button class="btn ghost small" id="pix-menos" ${i === 0 ? 'disabled' : ''}>◀ Más pixelada</button><b>Nivel ${i + 1} de ${N.length}</b><button class="btn small" id="pix-mas" ${i >= N.length - 1 ? 'disabled' : ''}>🔍 Aclarar ▶</button></div>
           ${S.step === 'revelado' ? '' : `<button class="btn" id="pix-ya" style="width:100%;margin:4px 0 8px">🎯 ¡Acertaron! Mostrar la foto</button>`}`; }
+      else if (isQ(sl) && cicloOf(q)) tieInfo = `<p class="muted">Puntaje por toques: <b>${cicloOf(q).map(fmtPts).join(' → ')}</b> y vuelve a empezar.</p>`;
       else if (isQ(sl)) tieInfo = `<p class="muted">Vale <b>${fmtPts(ptsOf(q))}</b>${q.tipo === 'aprox' ? ` al más cerca · <b>${fmtPts(exactoOf(q))}</b> si es exacto` : ''}.</p>`;
       const ansHTML = q.tipo === 'opciones' && q.opciones && q.opciones.length
         ? (q.correctas || []).map(i => `<div class="ans-op"><span class="ans-l">${'ABCDEF'[i]}</span><span>${esc(q.opciones[i])}</span></div>`).join('')
@@ -7459,6 +7524,25 @@ function initControl() {
           if (!r.ok.includes(i)) { r.ok = [...r.ok, i].sort(); r.niv[i] = Math.min(N - 1, +((S.pix || {})[sl.id] || 0)); delete r.desc[i]; }   // se marca con los puntos del nivel que está en la tele
           else if (pp[+r.niv[i] || 0] - (+r.desc[i] || 0) - DESC > 0) r.desc[i] = (+r.desc[i] || 0) + DESC;   // respuesta incompleta: descuenta
           else { r.ok = r.ok.filter(x => x !== i); delete r.niv[i]; delete r.desc[i]; }
+          if (r.ok.length) r.nadie = false;
+        }
+        commit();
+      }));
+      scoringFor = sl.id;
+    } else if (cicloOf(q)) {
+      // cada toque pasa al puntaje siguiente del ciclo (ej.: 100 → 50 → 0 → 150 → 100…)
+      const C = cicloOf(q);
+      $('#score-title').textContent = '¿Cuánto suma cada uno?';
+      box.innerHTML = `<p class="muted" style="font-size:13px;margin:0 0 8px">Cada toque cambia el puntaje: ${C.map(fmtPts).join(' → ')} y vuelve a empezar.</p><div class="players">${P.map((p, i) => { const tocado = res.ci && res.ci[i] != null, v = +((res.pts || {})[i] || 0);
+        return `<button class="pbtn ${v > 0 ? 'on' : ''}" data-p="${i}">${v > 0 ? '✓ ' : ''}${esc(p.nombre)}${tocado ? ` · ${v > 0 ? '+' : ''}${fmtPts(v)}` : ''}</button>`; }).join('')}<button class="pbtn ${res.nadie ? 'on' : ''}" data-nadie="1">${res.nadie ? '✓ ' : ''}Nadie</button></div>`;
+      box.querySelectorAll('.pbtn').forEach(b => b.addEventListener('click', () => {
+        const r = S.results[sl.id] = S.results[sl.id] || { ok: [] };
+        r.ok = r.ok || []; r.pts = r.pts || {}; r.ci = r.ci || {};
+        if (b.dataset.nadie) { r.nadie = !r.nadie; if (r.nadie) { r.ok = []; r.pts = {}; r.ci = {}; } }
+        else {
+          const i = +b.dataset.p, n = r.ci[i] == null ? 0 : (r.ci[i] + 1) % C.length;
+          r.ci[i] = n; r.pts[i] = C[n];
+          r.ok = C[n] > 0 ? [...new Set([...r.ok, i])].sort() : r.ok.filter(x => x !== i);
           if (r.ok.length) r.nadie = false;
         }
         commit();
@@ -7710,7 +7794,7 @@ function initControl() {
       return `<div class="aj-row"><span class="aj-pos">${pos}°</span>
       <span><b>${esc(P[i].nombre)}</b>${aj[i] ? `<small class="muted">a mano ${aj[i] > 0 ? '+' : ''}${fmtPts(aj[i])}</small>` : ''}</span>
       <span class="aj-pts">${fmtPts(o.v)}</span>
-      <span class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn ghost small" data-aj="${i}" data-d="${-PTS.ajuste}">−${fmtPts(PTS.ajuste)}</button><button class="btn small" data-aj="${i}" data-d="${PTS.ajuste}">+${fmtPts(PTS.ajuste)}</button></span></div>`; }).join('');
+      <span class="row" style="gap:5px;flex-wrap:nowrap">${[-PTS.ajuste, -PTS.ajuste / 2, PTS.ajuste / 2, PTS.ajuste].map(d => `<button class="btn ${d < 0 ? 'ghost ' : ''}small" style="padding-left:8px;padding-right:8px" data-aj="${i}" data-d="${d}">${d < 0 ? '−' : '+'}${fmtPts(Math.abs(d))}</button>`).join('')}</span></div>`; }).join('');
     $('#ajuste-list').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
       const i = +b.dataset.aj, d = +b.dataset.d;
       S.results = S.results || {}; S.results._ajuste = { ...(S.results._ajuste || {}) };
