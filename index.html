@@ -99,7 +99,7 @@ body.suspense .stage{animation:heartbeat 1.1s ease-in-out infinite}
 .yt-wrap .yt-label{font-size:11px;padding:4px 8px;background:rgba(0,0,0,.8);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .yt-wrap iframe{display:block;width:240px;height:200px}
 #yt-wrap{display:flex;flex-direction:column}
-#unlock{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:rgba(20,0,0,.82);text-align:center;padding:20px}
+#unlock{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(ellipse at 50% 40%,#2a0606,#100000 70%);text-align:center;padding:20px}   /* v119: opaco: detrás puede haber una pregunta con sus opciones (no se tiene que ver) */
 #unlock .script{font-size:clamp(40px,6vw,80px)}
 #unlock p{max-width:560px;color:var(--muted);line-height:1.5}
 #corto-pick,#fotos-pick{display:flex;flex-direction:column;align-items:center;gap:8px}#corto-pick[hidden],#fotos-pick[hidden]{display:none}
@@ -1346,6 +1346,27 @@ body{background:
 .deco-logo.host{width:min(70vw,1000px)}
 .intro-title .deco-logo,.tit-in .deco-logo{width:min(72vw,1050px)}
 
+/* v119: empate de 3 o más arriba: nombres y sellos más chicos para que entren todos */
+.win-names[style*="--wn"]{flex-wrap:wrap;gap:min(2.5vw,30px)!important;max-width:96vw;margin:0 auto}
+.win-names[style*="--wn"] .script{font-size:calc(min(11vw,15vh) * 2.4 / var(--wn))!important}
+.win-names[style*="--wn"] .win-seal{transform:scale(calc(2.6 / var(--wn)));transform-origin:50% 100%}
+/* v120: el ganador entra entero en el alto (antes los puestos de abajo quedaban afuera) */
+.win-pre{font-size:clamp(26px,min(4.5vw,8vh),70px)!important}
+.win-names:has(.sin-foto){margin-top:min(5vh,60px)!important;margin-bottom:min(2vh,30px)!important}
+.win-seal{width:clamp(110px,min(19vw,27vh),290px)!important}
+.win-card.sin-foto .script{font-size:clamp(56px,min(12.5vw,19vh),200px)!important}
+.win-names.multi .win-card.sin-foto .script{font-size:clamp(36px,min(6.5vw,11vh),105px)!important}
+.win-sub{font-size:clamp(14px,min(1.9vw,3.4vh),28px)!important;margin-top:min(10px,1.2vh)!important}
+.win-pts{font-size:clamp(14px,min(2vw,3.6vh),28px)!important;margin-top:min(18px,2vh)!important}
+.win-rest{margin-top:min(30px,2.6vh)!important;gap:min(10px,1.2vh) min(10px,1vw)!important;max-width:94vw;margin-left:auto;margin-right:auto}
+.win-rest span{padding:min(8px,1vh) min(16px,1.4vw)!important;font-size:clamp(12px,min(1.5vw,2.8vh),22px)!important}
+.win-rest span.pod{font-size:clamp(13px,min(1.8vw,3.2vh),26px)!important}
+/* apertura: arranca directo a oscuras (antes se veía el telón rojo y después se oscurecía) */
+.cine .cine-dim,.cine-dim{background:#000!important;opacity:1!important;animation:none!important}
+/* de la pantalla de gala a la apertura: la gala se desvanece sobre el negro */
+.previa.pv-sale{z-index:7;transition:opacity 2.6s ease;opacity:0!important;pointer-events:none}
+.previa.pv-sale *:not(.gala-frases span){animation-delay:-60s!important}   /* al moverla, sus animaciones de entrada no vuelven a empezar: quedan en su estado final */
+.fs-aviso{position:fixed;left:50%;bottom:6vh;transform:translateX(-50%);z-index:2147483600;padding:12px 22px;border-radius:999px;background:rgba(0,0,0,.82);border:1px solid rgba(232,190,110,.7);color:#f3dfae;font:600 clamp(14px,1.4vw,20px) Montserrat,sans-serif}
 /* v118: que todo entre en la tele aunque la ventana sea más baja de lo esperado (tamaños atados también al alto, no solo al ancho) */
 .v-round .script{font-size:clamp(48px,min(11vw,19vh),160px)!important}
 .v-round .marquee{padding:min(40px,4.5vh) min(80px,6vw)!important}
@@ -1581,7 +1602,7 @@ body{background:
 <script>
 (() => {
 'use strict';
-const VERSION = 'v118 · 09/12 00:15';
+const VERSION = 'v122 · 09/12 00:30';
 const D = window.TRIVIA;
 D.rondas = (D.rondas || []).filter(r => r && r.activa !== false && (r.preguntas || []).length);   // activa: false = la ronda no se juega
 // respuesta: 'version' en datos.js = cuántas versiones del programa se hicieron (sale solo de VERSION: v97 → 97)
@@ -1689,7 +1710,7 @@ function createLink(code, role, onMessage, onStatus, opts = {}) {
     const my = ++cn.gen;
     try { cn.client && cn.client.end(true); } catch {}
     cn.up = false;
-    const c = window.mqtt.connect(cn.url, { clientId: 'bt_' + role + '_' + uid(), clean: true, reconnectPeriod: 0, connectTimeout: 5000, keepalive: 8 });
+    const c = window.mqtt.connect(cn.url, { clientId: 'bt_' + role + '_' + uid(), clean: true, reconnectPeriod: 0, connectTimeout: 5000, keepalive: opts.keepalive || 8 });
     cn.client = c;
     c.on('connect', () => {
       if (my !== cn.gen) return;
@@ -2009,7 +2030,10 @@ function createMusic(containerId, tracks, onLabel, onMutedBlock, onEnded, conApo
   async function play(key, opts = {}) {
     const tr = tracks[key];
     if (!tr) return;
-    if (!ready && !fileTrack(key)) { log('El reproductor todavía no está listo', 'e'); return; }
+    if (!ready && !fileTrack(key)) {   // v120: la música va con la pantalla: si el tema nuevo no puede sonar, el anterior igual se apaga
+      if (F) { fFade(0, 900).then(() => { if (F && current !== F.key) fKill(0); }); }
+      current = null; log(`El reproductor de YouTube no está listo: «${tr.name}» no puede sonar`, 'e'); return;
+    }
     playGen++; retried = null;
     if (lentTo) { const f = lentTo; lentTo = null; try { f(); } catch {} }   // estaba prestado al bucle: lo recupera
     const gen0 = playGen;
@@ -3742,6 +3766,12 @@ const FOTO_ESTILO = (D.fotos && D.fotos.estilo) || 'duotono';
 /* Fondo de la espera (previa): seda dorada en movimiento, rayos lentos desde el centro, anillos que laten y polvo de luz.
    Dibujado en canvas a la resolución real de la tele (sin gradientes en bandas ni pixelado). Se apaga solo al salir de la pantalla. */
 /* Pantalla de espera "Gala": frases de D.gala.frases (si no, las de abajo), cada una unos 7 s */
+/* Achica un texto si no entra en el ancho de la pantalla (fuente real, zoom y escala de Windows incluidos) */
+function ajustarAncho(el, frac = 0.9) {
+  if (!el) return;
+  const prueba = () => { const w = el.scrollWidth, max = innerWidth * frac; if (w > max) el.style.fontSize = (parseFloat(getComputedStyle(el).fontSize) * max / w).toFixed(1) + 'px'; };
+  prueba(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(prueba);
+}
 function galaHTML() {
   const F = (D.gala && Array.isArray(D.gala.frases) && D.gala.frases.length ? D.gala.frases : ['La función está por comenzar', 'Pónganse cómodos', 'Algo dorado se acerca', 'Esta noche, alguien se lleva el ticket']);
   const n = F.length, per = 7, tot = n * per, a = (100 / n);
@@ -4455,7 +4485,20 @@ function createDirector(music, fx) {
     // Pregunta con tema en bucle: al revelar NO se corta ni cambia la música; solo sale del bucle y sigue hasta el final
     const bk = bucleKeyOf(st);
     if (bk && !nuevaQ && lastKey === bk && music.current() === bk) {
-      if (m === 'redoble' || m === 'revelado') { if (m === 'redoble') music.release(); lastMoment = m; return; }
+      if (m === 'redoble' || m === 'revelado') {
+        if (m === 'redoble') music.release();
+        // v120: datosTras (datos.js): segundos desde que cae la respuesta hasta Spanish Flea. Sin el dato: cuando termina el tema.
+        const dT = TRACKS[bk].datosTras != null ? TRACKS[bk].datosTras : D.datosTras;
+        if (m === 'revelado' && dT != null && dT >= 0) {
+          clearTimeout(afterT);
+          afterT = setTimeout(() => {
+            if (lastMoment !== 'revelado' || lastSlide !== st.slide || music.current() !== bk) return;
+            const nx = TRACKS[bk].despues || (D.momentos || {}).revelado;
+            if (nx && TRACKS[nx]) { music.play(nx, { xfade: 1200 }); sigue = { slide: lastSlide, m: 'revelado', de: bk, a: nx }; lastKey = nx; }
+          }, dT * 1000);
+        }
+        lastMoment = m; return;
+      }
       if (m === 'pregunta' && lastMoment === 'redoble') { music.relock(); lastMoment = m; return; }   // se canceló el revelado: vuelve al bucle
     }
     if (bk && nuevaQ && m === 'pregunta' && key === bk) { music.play(key, { restart: true, xfade: desdeQ ? XF : 0 }); lastKey = key; lastMoment = m; return; }   // pregunta nueva: el tema arranca de cero y el anterior se desvanece
@@ -5554,12 +5597,23 @@ function initScreen() {
   $('#unlock-btn').addEventListener('click', async () => {
     const perm = cortoPermiso().then(() => fotosPermiso());   // primero el permiso del video recordado: si va después de la pantalla completa, el navegador lo rechaza
     $('#unlock').hidden = true;
-    if (!ENSAYO) { try { await perm; } catch {} try { await document.documentElement.requestFullscreen(); } catch {} }
     keepAwake(); audioCtx();
     music.enableSound(false);
     if (fxPlayer) fxPlayer.enableSound(false);
     previaMusica();
+    if (!ENSAYO) { try { await perm; } catch {} pantallaCompleta(); }
   });
+  /* v122: pantalla completa. Si el permiso del video o de las fotos gastó el toque, el navegador la rechaza: entonces queda
+     lista para el próximo toque en cualquier parte de la tele (antes simplemente no pasaba nada) */
+  function pantallaCompleta() {
+    if (document.fullscreenElement) return;
+    document.documentElement.requestFullscreen().catch(() => {
+      const t = document.createElement('div'); t.className = 'fs-aviso'; t.textContent = 'Tocá la pantalla una vez más para ponerla completa';
+      document.body.appendChild(t);
+      const una = () => { document.removeEventListener('pointerdown', una, true); t.remove(); document.documentElement.requestFullscreen().catch(() => {}); };
+      document.addEventListener('pointerdown', una, true);
+    });
+  }
   // la música de la previa (mientras llega la gente) arranca apenas se activa la pantalla: antes el navegador no deja sonar nada
   function previaMusica() {
     if (!$('#unlock').hidden || (SCRIPT[cur.slide] || {}).k !== 'previa' || cur.manual) return;
@@ -5605,6 +5659,13 @@ function initScreen() {
     if (st.slide !== revLocal) revLocal = null;
     const sl = SCRIPT[st.slide] || SCRIPT[0];
     const changed = st.slide !== cur.slide;
+    if (changed && (SCRIPT[cur.slide] || {}).k === 'previa' && sl.k !== 'previa') {   // v120: la previa no se corta: se desvanece sobre lo nuevo
+      const pv = stage.querySelector('.previa');
+      if (pv) {
+        const fr = [...pv.querySelectorAll('.gala-frases span')], op = fr.map(e => +getComputedStyle(e).opacity);   // la frase que se ve queda puesta
+        pv.remove(); document.body.appendChild(pv);
+        fr.forEach((e, k) => { e.style.animation = 'none'; e.style.opacity = op[k] > 0.5 ? '1' : '0'; }); void pv.offsetWidth; pv.classList.add('pv-sale'); setTimeout(() => pv.remove(), 2900); }
+    }
     if (window.__fotosShow) window.__fotosShow(sl.k === 'fotos');
     ritmoSt = st.ritmo || null;
     aplicarBucleAj(st);
@@ -5925,6 +5986,7 @@ function initScreen() {
       h = `<div class="v v-round enter"><div class="round-num">Ronda ${sl.r + 1}</div><div class="marquee"><h2 class="script">${esc(r.titulo)}</h2></div>
            <div class="round-sub">${r.preguntas.length} preguntas</div>
            ${(r.reglas || []).length ? `<ul class="round-rules">${r.reglas.map((x, k) => `<li style="animation-delay:${1.2 + k * 0.45}s">${esc(x)}</li>`).join('')}</ul>` : ''}</div>`;
+      setTimeout(() => ajustarAncho(stage.querySelector('.v-round .script'), 0.86), 60);
     } else if (isQ(sl)) {
       h = questionHTML(sl, st);
     } else if (sl.k === 'marcador') {
@@ -6130,7 +6192,7 @@ function initScreen() {
     const medal = { 2: '🥈', 3: '🥉' };
     const rest = s.decided ? finalRanking(st.results || {}).filter(g => g.pos > 1).flatMap(g => g.players.map(i => `<span class="${g.pos <= 3 ? 'pod' : ''}">${g.players.length > 1 ? '⚔️' : (medal[g.pos] || '')} ${g.players.length > 1 ? g.pos + '°–' + (g.pos + g.players.length - 1) + '°' : g.pos + '°'} ${esc(P[i].nombre)} · ${fmtPts(g.score)} pts</span>`)).join('') : '';
     const sub = s.decided ? `<div class="win-sub">${P[s.top[0]].genero === 'f' ? 'Ganadora' : 'Ganador'} ${esc(deTitulo())} · ${esc((D.edicion.match(/\d{4}/) || [''])[0])}</div>` : '';
-    return `<div class="v"><div class="win-pre">${winnerWord(s.top)}</div><div class="win-names ${s.top.length > 1 ? 'multi' : ''}">${names}</div>${sub}<div class="win-pts">${extra}</div>${rest ? `<div class="win-rest">${rest}</div>` : ''}</div>`;
+    return `<div class="v"><div class="win-pre">${winnerWord(s.top)}</div><div class="win-names ${s.top.length > 1 ? 'multi' : ''}" style="${s.top.length > 2 ? `--wn:${s.top.length}` : ''}">${names}</div>${sub}<div class="win-pts">${extra}</div>${rest ? `<div class="win-rest">${rest}</div>` : ''}</div>`;
   }
 
   function updateSlide(st, sl, changed) {
@@ -6374,7 +6436,7 @@ function initControl() {
     }, (st, text) => {
       setLinkStatus(st, st === 'ok' ? 'Esperando pantalla…' : text);
       if (st === 'ok') sendState();
-    });
+    }, { keepalive: (D.conexion || {}).celuAguante || 60 });   // v121: a mano como siempre, pero aguanta salir un rato de la app sin cortarse
     log('Vinculando con código ' + code);
     $('#link-card').open = false;
     setTimeout(sendState, 300);
@@ -6387,6 +6449,10 @@ function initControl() {
     setTimeout(() => { if (link) { link.send({ type: 'reconectar' }); sendState(); } }, 1800);   // la pantalla rehace lo que tenga caído
   }
   $('#ctl-chip').addEventListener('click', reconectarAMano);
+  // al volver a la app, unos segundos de gracia antes de dar la conexión por perdida (los avisos de la tele tardan un toque en volver a llegar)
+  let graciaHasta = 0;
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && link) { graciaHasta = Date.now() + 5000; sendState(); } });
+
   // Sin pantalla, cualquier toque la desfasa: aviso grande en el medio hasta que vuelva la conexión
   let lmSkip = 0;
   $('#lm-retry').addEventListener('click', () => { reconectarAMano(); $('#lm-s').textContent = 'Reconectando… si en unos segundos no vuelve, revisá que la tele tenga la app abierta y conexión.'; });
@@ -6399,7 +6465,7 @@ function initControl() {
     else if (lastHello) {
       setLinkStatus('bad', `Pantalla sin señal (${Math.round(ago / 1000)} s) · tocá 🔄`);
     }
-    const sinSenal = (lastHello && ago >= 8000) || (!lastHello && Date.now() - linkAt > 15000);
+    const sinSenal = Date.now() > graciaHasta && ((lastHello && ago >= 8000) || (!lastHello && Date.now() - linkAt > 15000));
     const ver = sinSenal && Date.now() > lmSkip;
     if (ver && $('#link-modal').hidden) $('#lm-s').textContent = 'No toques nada más hasta reconectar: lo que hagas sin pantalla después queda desfasado.';
     if (ver) $('#lm-t').textContent = lastHello ? `La pantalla no responde (${Math.round(ago / 1000)} s)` : 'La pantalla todavía no respondió';
@@ -6418,7 +6484,7 @@ function initControl() {
     if (!teleDifDesde) { teleDifDesde = Date.now(); return; }
     if (Date.now() - teleDifDesde > 8000) {
       teleDifDesde = Date.now();
-      sendState();
+      commit(true);   // con número nuevo: si solo se reenviaba el mismo, la tele lo ignoraba por repetido
       if (Date.now() - teleAviso > 20000) { teleAviso = Date.now(); log(`⚠️ La tele mostraba «${(SCRIPT[i] || {}).label}» y el celu está en «${SCRIPT[S.slide].label}»: le reenvié el estado`, 'e'); }
     }
   }

@@ -102,8 +102,10 @@ window.TRIVIA = {
   },
 
   /* Conexión celu ↔ tele: en el celu se reconecta a mano (tocando el estado 🔄).
-     pantallaAuto: la tele rehace sola un servidor que se cae (no se la puede tocar en el show). false = también a mano. */
-  conexion: { pantallaAuto: true },
+     pantallaAuto: la tele rehace sola un servidor que se cae (no se la puede tocar en el show). false = también a mano.
+     celuAguante: segundos que el celu aguanta sin dar señales antes de que el servidor corte (salir de la app un rato, pantalla
+     bloqueada). Antes eran 8 s: por eso se cortaba apenas salías. */
+  conexion: { pantallaAuto: true, celuAguante: 60 },
 
   /* ---------- Previa automática ----------
      Desde el celu tocás "Comenzar previa automática". Antes de cada paso aparece un aviso con cuenta regresiva
@@ -248,6 +250,9 @@ window.TRIVIA = {
   /* Mezcla al pasar de un tema de YouTube a uno de archivo (ej.: premios → palabras de cierre), en ms */
   mezclaMs: 2200,
 
+  /* Después de revelar: segundos desde que cae la respuesta hasta que entra Spanish Flea (con un fundido corto).
+     null = cuando termina el tema de la pregunta (unos 8,5 s: la respuesta cae en el 49 y el tema termina en el 57,5). Elegido: 6. */
+  datosTras: 6,
   /* Cuánto dura el golpe de respuesta antes de pasar a la música de datos curiosos (ms) */
   respuestaMs: 4000,
   /* "⚡ Revelar ahora" (en el aviso que aparece al tocar Revelar): el tema salta a estos segundos antes del golpe de la respuesta */
@@ -321,6 +326,11 @@ window.TRIVIA = {
     'Apagar las luces del arbolito',
     'Volumen de la tele en 12',
     'Abrir la ventana del balcón',
+    'Video del corto elegido en la tele',
+    'Carpeta de fotos elegida en la tele',
+    'Mouse corrido fuera de la pantalla',
+    'Volumen de la notebook en 100',
+    'Abrir «Luces Trivia» en la notebook (la ventana negra de las luces)',
   ],
 
   /* Pantalla de espera "Gala" (previa): texto de arriba y frases que se van sucediendo (unos 7 s cada una) */
@@ -599,7 +609,7 @@ window.TRIVIA = {
         { texto: '¿Qué marca tiene más equipos activos en el hospital?',
           opciones: ['Mindray', 'B. Braun', 'Fresenius Kabi', 'Covidien'], correctas: [1],
           nota: '145 equipos B. Braun, seguida de Mindray con 110.' },
-        { texto: '¿Cuántos procedimientos operativos estándar tiene Bioingeniería? Menciónelos.',
+        { texto: '¿Cuántos POEs tiene Bioingeniería? Menciónelos.',
           opciones: ['2', '3', '4', '5'], correctas: [1],
           ciclo: [100, 50, 0, 150],   // puntaje a mano en el celu: cada toque pasa al siguiente (100 → 50 → 0 → 150 → 100…)
           nota: 'Tres: movimientos de equipo, mantenimiento preventivo (MP) y mantenimiento correctivo (MC).' },
