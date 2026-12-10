@@ -346,7 +346,7 @@ window.TRIVIA = {
   /* Pantalla de espera "Gala" (previa): texto de arriba y frases que se van sucediendo (unos 7 s cada una) */
   gala: {
     arriba: 'Esta noche',
-    frases: ['La función está por comenzar', 'Pónganse cómodos', 'Algo dorado se acerca', 'Esta noche, alguien se lleva el ticket'],
+    frases: ['Enseguida comenzamos', 'Tené tus provisiones a mano'],
   },
 
   lamparas: {
@@ -675,8 +675,7 @@ window.TRIVIA = {
   desempates: [
     { texto: '¿Cuántas marcas distintas de equipos tenemos activas?', respuesta: 302,
       nota: 'Más de 300 marcas para 1755 equipos.' },
-    // ⚠️ Falta el dato (tabla de equipos de GLPI). Para activarla: poné el número en respuesta y sacale las dos barras a las dos líneas.
-    // { texto: '¿Cuántos modelos distintos de equipos tenemos activos?', respuesta: 0,
-    //   nota: 'Tabla de equipos de GLPI.' },
+    { texto: '¿Cuántos modelos distintos de equipos tenemos activos?', respuesta: 685,
+      nota: '685 modelos distintos para 1755 equipos.' },
   ],
 };
