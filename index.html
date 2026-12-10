@@ -1474,7 +1474,7 @@ body{background:
   <div class="card">
     <div class="now-label" id="now-label"></div>
     <div id="now-body"></div>
-    <div id="nota-box" class="nota-box"><div class="nota-h">📝 Aclaraciones <span class="nota-ok" id="nota-ok"></span></div><textarea id="nota-txt" rows="3" placeholder="Lo que quieras tener a mano en este momento: qué decir, a quién mirar, qué no olvidar…"></textarea><button class="btn ghost small" id="nota-reset" hidden>↩ Volver al texto original</button></div>
+    <div id="nota-box" class="nota-box"><div class="nota-h"><span id="nota-tit">📝 Aclaraciones</span> <span class="nota-ok" id="nota-ok"></span></div><button class="btn ghost small" id="nota-edit" hidden>✏️ Editar el guion</button><textarea id="nota-txt" rows="3" placeholder="Lo que quieras tener a mano en este momento: qué decir, a quién mirar, qué no olvidar…"></textarea><button class="btn ghost small" id="nota-reset" hidden>↩ Volver al texto original</button></div>
   </div>
 
   <div class="card" id="steps-card" hidden>
@@ -1603,7 +1603,7 @@ body{background:
 <script>
 (() => {
 'use strict';
-const VERSION = 'v126 · 09/12 02:40';
+const VERSION = 'v127 · 10/12 01:20';
 const D = window.TRIVIA;
 D.rondas = (D.rondas || []).filter(r => r && r.activa !== false && (r.preguntas || []).length);   // activa: false = la ronda no se juega
 // respuesta: 'version' en datos.js = cuántas versiones del programa se hicieron (sale solo de VERSION: v97 → 97)
@@ -7251,30 +7251,41 @@ function initControl() {
   // en cuántos segundos aparecería la respuesta si tocás Revelar ahora (con el tema en bucle sale del bucle y cae en "revela")
   /* Aclaraciones por momento: un cuadro editable debajo del panel. Se guarda en el celu (S.notas, por momento).
      Arranca con el texto que traía el momento (ej. el guion de cada participante) o con calibraciones.notas de datos.js. */
-  const notaKey = () => slideId(S.slide);
-  function notaBase(i) {
-    const sl = SCRIPT[i] || {};
-    if (sl.k === 'presentacion') { const q = P[sl.p]; return q ? (q.guion || [q.edad ? q.edad + ' años' : '', q.rol, q.antiguedad].filter(Boolean).join(' · ')) : ''; }
-    return '';
-  }
-  let notaShown = null, notaT = null;
+  // v127: en «Presentamos» y en cada presentación, la tarjeta de arriba muestra a quien vas a presentar AHORA (el siguiente);
+  // el cuadro edita ESE guion (antes editaba el del que ya habías presentado: quedaba corrido uno)
+  const aPresentar = (i = S.slide) => { const sl = SCRIPT[i] || {}; const n = sl.k === 'presentamos' ? 0 : sl.k === 'presentacion' ? sl.p + 1 : -1; return n >= 0 && n < P.length ? n : -1; };
+  const guionBase = n => { const q = P[n]; return q ? (q.guion || [q.edad ? q.edad + ' años' : '', q.rol, q.antiguedad].filter(Boolean).join(' · ')) : ''; };
+  // lo editado queda por persona; lo que ya editaste antes (guardado con la clave vieja de su pantalla) se respeta
+  const guionDe = n => { const N = S.notas || {}; return N['guion:' + n] != null ? N['guion:' + n] : N['presentacion:' + n] != null ? N['presentacion:' + n] : guionBase(n); };
+  const notaKey = () => { const n = aPresentar(); return n >= 0 ? 'guion:' + n : slideId(S.slide); };
+  function notaBase() { const n = aPresentar(); return n >= 0 ? guionBase(n) : ''; }
+  function notaValor() { const n = aPresentar(); if (n >= 0) return guionDe(n); const N = S.notas || {}, k = notaKey(); return N[k] != null ? N[k] : ''; }
+  let notaShown = null, notaT = null, notaEdit = false;
   function notaRender() {
     const k = notaKey(), ta = $('#nota-txt'); if (!ta) return;
-    if (k === notaShown && document.activeElement === ta) return;   // escribiendo: no se toca
-    if (k === notaShown) return;
-    notaShown = k;
-    const N = S.notas || {}, base = notaBase(S.slide);
-    ta.value = N[k] != null ? N[k] : base;
-    $('#nota-reset').hidden = !(N[k] != null && base && N[k] !== base);
+    if (k === notaShown) return;   // misma pantalla (o escribiendo): no se toca
+    notaShown = k; notaEdit = false;
+    const n = aPresentar(), base = notaBase(), v = notaValor();
+    ta.value = v;
+    $('#nota-tit').textContent = n >= 0 ? `📝 Guion de ${P[n].nombre}` : '📝 Aclaraciones';
+    ta.hidden = n >= 0;   // en las presentaciones el texto ya está arriba: se edita solo si tocás «Editar»
+    $('#nota-edit').hidden = !(n >= 0);
+    $('#nota-reset').hidden = !(base && v !== base);
     $('#nota-ok').textContent = '';
   }
+  $('#nota-edit').addEventListener('click', () => { const ta = $('#nota-txt'); ta.hidden = false; $('#nota-edit').hidden = true; notaEdit = true; ta.focus(); });
   $('#nota-txt').addEventListener('input', () => {
-    const k = notaKey(), v = $('#nota-txt').value;
+    const k = notaKey(), v = $('#nota-txt').value, n = aPresentar();
     S.notas = { ...(S.notas || {}) }; S.notas[k] = v;
+    if (n >= 0) { delete S.notas['presentacion:' + n]; const g = $('#guion-vivo'); if (g) g.textContent = v; }   // la tarjeta de arriba cambia mientras escribís
     $('#nota-ok').textContent = '…';
-    clearTimeout(notaT); notaT = setTimeout(() => { store.set('game', S); $('#nota-ok').textContent = '✔ guardado'; $('#nota-reset').hidden = !notaBase(S.slide) || v === notaBase(S.slide); }, 500);
+    clearTimeout(notaT); notaT = setTimeout(() => { store.set('game', S); $('#nota-ok').textContent = '✔ guardado'; const b = notaBase(); $('#nota-reset').hidden = !b || v === b; }, 500);
   });
-  $('#nota-reset').addEventListener('click', () => { if (S.notas) delete S.notas[notaKey()]; store.set('game', S); notaShown = null; notaRender(); });
+  $('#nota-reset').addEventListener('click', () => {
+    const n = aPresentar();
+    if (S.notas) { S.notas = { ...S.notas }; delete S.notas[notaKey()]; if (n >= 0) delete S.notas['presentacion:' + n]; }
+    store.set('game', S); notaShown = null; notaRender(); renderControl();
+  });
   // botón Siguiente: antes de anunciar al ganador y de "Lo que está en juego" te recuerda que va tu speech
   function setNext(lab) {
     const b = $('#nav-next'); if (!b) return;
@@ -7577,7 +7588,7 @@ function initControl() {
     else if (sl.k === 'presentacion' || sl.k === 'presentamos') {
       const nx = sl.k === 'presentamos' ? 0 : sl.p + 1, q = P[nx];
       h = q ? `<div class="now-title">A presentar: ${esc(q.nombre)}</div>
-        <p style="margin:6px 0">${esc(q.guion || [q.edad ? q.edad + ' años' : '', q.rol, q.antiguedad].filter(Boolean).join(' · '))}</p>
+        <p style="margin:6px 0;white-space:pre-line" id="guion-vivo">${esc(guionDe(nx))}</p>
         <p class="muted">Contá sus datos y, cuando digas el nombre, tocá <b>🎤 ${esc(q.nombre)}</b>: aparece ${Math.round(PRES_MS / 1000)} s y se va.</p>`
         : `<div class="now-title">Ya presentaste a los ${P.length}</div><p class="muted">Siguiente: todos juntos.</p>`;
     }
