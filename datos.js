@@ -9,7 +9,7 @@
 window.TRIVIA = {
   titulo: 'El Ticket Dorado',
   estilo: 'clasico',              // diseño: 'moderno' (estilo TV, como el logo nuevo) o 'clasico' (teatro: letras con serifa y marcos dorados, el de antes)
-  premio: 'el ticket dorado',     // lo que se lleva el ganador ("¿Quién se llevará el ticket dorado?")
+  premio: 'El Ticket Dorado',     // lo que se lleva el ganador ("¿Quién se llevará El Ticket Dorado?", "Y El Ticket Dorado es para…")
   edicion: 'Edición Bioingeniería 2026',
 
   /* ---------- Apertura de cine ----------
@@ -145,7 +145,9 @@ window.TRIVIA = {
   /* Volúmenes: los mp3 están emparejados por sonoridad medida (todos a −15 LUFS con su "volumen"); los de YouTube no se pueden
      medir desde acá: se emparejan de oído en el celu (🎚️ Calibraciones). El volumen general va en dB: 70 = −9 dB, 100 = 0 dB. */
   musica: {
-    previa:       { lista: ['hXXeQhipizg', '1UjLFMg18cY', '2Vv5pkwpFzk'], nombre: 'Música de espera', credito: false },
+    previa:       { lista: ['hXXeQhipizg', '1UjLFMg18cY', '2Vv5pkwpFzk', 'Wnn6M1nNiKQ'], nombre: 'Música de espera', credito: false,
+                    nombres: [] },   // nombres: opcional, para verlos en el celu (ej. ['Tema A', 'Tema B', …]); vacío = «tema 1», «tema 2»…
+                  // el último de la lista suena siempre entero: al terminar arranca la previa. Desde el celu: ⏭ Siguiente tema / ⏩ Saltar al último
                   // mientras llegan: los temas suenan uno tras otro, en rueda. No arranca sola: se lanza desde el celu (🎶 Música de espera).
     fotos:        { archivo: 'cancion-fotos.mp3', id: '0S_fTDauV34', volumen: 0.54, repetir: false, nombre: "You'll Be in My Heart (fotos)", credito: false },
                   // después de los créditos finales, entera y sin cortes: lo último del show. Suena desde el mp3 del repositorio (si no lo encuentra, desde YouTube).
@@ -544,7 +546,7 @@ window.TRIVIA = {
   /* Título que presenta a los participantes: corte seco de tu tema, segundos a oscuras (corte) y entra la música western */
   presentamos: { titulo: 'Presentamos a los participantes' },
   tituloShow: false,   // la pantalla del título del show antes de presentar (ahora el logo ya queda de fondo después de tu golpe)
-  fundidos: { intro: 2500, presentamos: 5000, enjuego: 4000, espera: 3000 },   // espera: la música de espera se apaga en 3 s al comenzar la previa   // intro: la pantalla se apaga 2,5 s antes de las palabras de cine y el telón
+  fundidos: { intro: 2500, presentamos: 5000, enjuego: 2000, espera: 3000 },   // enjuego: negro y silencio antes de «Lo que está en juego» (era 4 s)   // espera: la música de espera se apaga en 3 s al comenzar la previa   // intro: la pantalla se apaga 2,5 s antes de las palabras de cine y el telón
   //   // ms en que baja la música al entrar a esa parte, antes de que arranque la nueva
 
   /* ---------- Presentación del programa ----------

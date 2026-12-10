@@ -356,7 +356,12 @@ body.dimmed::after{background:radial-gradient(ellipse at 50% 45%, transparent 25
 .cont-card{width:clamp(130px,15vw,230px)}
 .cont-card .script{font-size:clamp(28px,3.2vw,52px);line-height:1;white-space:nowrap}
 @keyframes contIn{0%{opacity:0;transform:translateY(-60px) scale(1.5);filter:brightness(3)}60%{filter:brightness(1.6)}100%{opacity:1;transform:none;filter:none}}
-.cont-sub{margin-top:46px;font-family:Lobster,cursive;color:var(--gold);font-size:clamp(34px,4.5vw,70px);opacity:0;animation:fadeIn 1s forwards;text-shadow:0 0 24px rgba(255,190,60,.8)}
+.cont-sub{margin-top:min(5vh,46px);opacity:0;animation:fadeIn 1s forwards;display:flex;flex-direction:column;align-items:center;gap:min(.6vh,6px)}
+/* v129: dos líneas con las letras del show (Lobster ni se cargaba: salía una cursiva cualquiera) */
+.cont-sub .cs-q{font-family:'Cormorant Garamond',serif;font-style:italic;font-weight:600;font-size:min(3vw,5.2vh);line-height:1.1;color:#f1dfb4;letter-spacing:.02em;text-shadow:0 2px 14px rgba(0,0,0,.6)}
+.cont-sub .cs-t{font-family:Cinzel,serif;font-style:normal;font-weight:700;font-size:min(4.6vw,8vh);line-height:1.1;letter-spacing:.06em;padding-left:.06em;
+  background:linear-gradient(180deg,#fff3c4 0%,#f3cf72 38%,#c9902c 62%,#f7dc8f 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 18px rgba(255,190,60,.45)) drop-shadow(0 2px 2px rgba(0,0,0,.5))}
 /* v6: cuenta final */
 .v-cd .script{font-size:clamp(48px,6vw,88px);margin:0}
 .cd-list{max-width:860px;margin:18px auto 0;display:flex;flex-direction:column;gap:clamp(6px,1.2vh,12px)}
@@ -1603,7 +1608,7 @@ body{background:
 <script>
 (() => {
 'use strict';
-const VERSION = 'v127 · 10/12 01:20';
+const VERSION = 'v129 · 10/12 10:00';
 const D = window.TRIVIA;
 D.rondas = (D.rondas || []).filter(r => r && r.activa !== false && (r.preguntas || []).length);   // activa: false = la ronda no se juega
 // respuesta: 'version' en datos.js = cuántas versiones del programa se hicieron (sale solo de VERSION: v97 → 97)
@@ -1811,6 +1816,21 @@ function createMusic(containerId, tracks, onLabel, onMutedBlock, onEnded, conApo
     const tr = tracks[k]; if (!tr || !tr.lista) return;
     tr.li = ((tr.li || 0) + 1) % tr.lista.length; tr.id = tr.lista[tr.li];
     try { player.loadVideoById({ videoId: tr.id, startSeconds: 0 }); } catch {}
+  }
+  // v128: ir a un tema puntual de la lista (desde el celu: siguiente tema o saltar al último). Baja en 1,2 s y entra el elegido
+  function listaIr(k, i) {
+    const tr = tracks[k]; if (!tr || !tr.lista) return false;
+    i = Math.max(0, Math.min(tr.lista.length - 1, i | 0));
+    if (current !== k || !ready || F) { tr.li = i; tr.id = tr.lista[i]; return false; }
+    const gen = ++playGen;
+    fadeTo(0, 1200);
+    setTimeout(() => {
+      if (gen !== playGen || current !== k) return;
+      clearInterval(fadeTimer); tr.li = i; tr.id = tr.lista[i]; tr.saltos = 0; needsFadeIn = true;
+      try { player.loadVideoById({ videoId: tr.id, startSeconds: 0 }); } catch {}
+      onLabel && onLabel('Cargando: ' + tr.name);
+    }, 1260);
+    return true;
   }
   // eventos del reproductor principal (después de un intercambio del bucle, puede ser cualquiera de los dos)
   function stateHandler(e) {
@@ -2262,7 +2282,7 @@ function createMusic(containerId, tracks, onLabel, onMutedBlock, onEnded, conApo
     if (F && !F.killed && !F.saliendo) fKill(800);
     try { if (ready && !lentTo) { clearInterval(fadeTimer); ytFadeOut(800); } } catch {}
   }
-  return { huerfano, matarHuerfano, play, stop, boost, cue, fallidos: () => [...fallidos].sort(), enableSound, status, setLevel, ramp, cancelRamp, duck, pos, release, relock, seek, toggle, rate, setPartner, setLoopCfg, lend, raw: () => player, isLent: () => !!lentTo, looping: () => (F ? F.loop : loopOn), isReady: () => ready, current: () => current };
+  return { listaIr, huerfano, matarHuerfano, play, stop, boost, cue, fallidos: () => [...fallidos].sort(), enableSound, status, setLevel, ramp, cancelRamp, duck, pos, release, relock, seek, toggle, rate, setPartner, setLoopCfg, lend, raw: () => player, isLent: () => !!lentTo, looping: () => (F ? F.loop : loopOn), isReady: () => ready, current: () => current };
 }
 
 
@@ -5499,6 +5519,11 @@ function initScreen() {
     if (msg.type === 'reconectar') { link.reconnectDown(); return; }
     if (msg.type === 'ticketShow') { ticketShow(); return; }
     if (msg.type === 'saltar') { revSaltar(msg.slide); return; }
+    if (msg.type === 'esperaIr') {   // v128: música de espera, pasar de tema desde el celu
+      if (music.current() === 'previa' && music.listaIr('previa', msg.li)) log(`🎶 Música de espera: tema ${msg.li + 1}`, 'o');
+      else log('🎶 No hay música de espera sonando: no se pasa de tema', 'e');
+      return;
+    }
     if (msg.type === 'cortoReintentar') { if ((SCRIPT[cur.slide] || {}).k === 'corto') { cortoStop(); cortoRecargar().then(() => cortoStart(cur.slide)); } return; }
     if (msg.type === 'medio') { medioCtl(msg.act, msg.v); return; }
     if (msg.type === 'probarSalto') {
@@ -5904,7 +5929,7 @@ function initScreen() {
     } else if (sl.k === 'contendientes') {
       h = `<div class="v v-cont"><div class="cont-title">Los participantes</div>
         <div class="cont-row">${P.map((p, i) => `<div class="cont-card" style="animation-delay:${0.25 + i * 0.4}s">${PRES_NUEVA ? `<div class="cont-seal">${sealHTML(p, 'c' + i)}</div>` : `<div class="pl-photo">${photoHTML(p)}</div>`}<div class="script">${esc(p.nombre)}</div></div>`).join('')}</div>
-        <div class="cont-sub" style="animation-delay:${0.6 + P.length * 0.4}s">¿Quién se llevará ${esc(PREMIO)}?</div></div>`;
+        <div class="cont-sub" style="animation-delay:${0.6 + P.length * 0.4}s"><span class="cs-q">¿Quién se llevará</span><span class="cs-t">${esc(PREMIO)}?</span></div></div>`;
     } else if (sl.k === 'cuenta') {
       // Tablero de puestos: arriba los lugares vacíos (1° … último), abajo los sellos mezclados (orden fijo que no tiene nada que ver
       // con el puntaje) y sin estrellas de ediciones anteriores. Cada toque lleva a quien corresponde a su lugar, del último hacia arriba.
@@ -7703,6 +7728,10 @@ function initControl() {
     body.querySelectorAll('[data-pm]').forEach(b => b.addEventListener('click', () => { S.previaModo = b.dataset.pm; commit(); }));
     const ss = body.querySelector('#seq-start'); if (ss) ss.addEventListener('click', startPrevia);
     const e1 = body.querySelector('#esp-ini'); if (e1) e1.addEventListener('click', startEspera);
+    body.querySelectorAll('[data-espli]').forEach(b => b.addEventListener('click', () => {
+      if (!link) return; const li = +b.dataset.espli; link.send({ type: 'esperaIr', li });
+      log(`⏭ Música de espera: paso al tema ${li + 1}`, 'o'); b.disabled = true;
+    }));
     const bqd = body.querySelector('details.bq'); if (bqd) bqd.addEventListener('toggle', () => { bucleOpen = bqd.open; });
     body.querySelectorAll('[data-bq]').forEach(btn => btn.addEventListener('click', () => {
       const bk = bucleKeyOf(S); if (!bk) return;
@@ -7890,9 +7919,15 @@ function initControl() {
     const fase = S.manual === 'previa' ? 1 : S.manual ? 3 : 0;
     const paso = (n, t, id, extra = '') => `<button class="pbtn ${fase === n ? 'on' : ''}" id="${id}" style="text-align:left">${fase > n ? '✓ ' : fase === n ? '♪ ' : ''}${t}${extra}</button>`;
     const nL = TRACKS.previa && TRACKS.previa.lista ? TRACKS.previa.lista.length : 1;
+    // v128: con la espera sonando, qué tema va y botones para pasar (el último suena siempre: al terminar arranca la previa)
+    const a = lastMus && lastMus.key === 'previa' ? lastMus : null, li = a && a.li != null ? a.li : null;
+    const NOM = (D.musica && D.musica.previa && D.musica.previa.nombres) || [];
+    const nom = i => NOM[i] ? esc(NOM[i]) : `tema ${i + 1}`;
+    const ctl = fase === 1 && li != null ? `<div class="muted" style="font-size:14px;margin:2px 0 6px">♪ Sonando: <b>${nom(li)}</b> (${li + 1} de ${nL})${li === nL - 1 ? ' · es el último: al terminar arranca la previa' : ` · el último es ${nom(nL - 1)}`}</div>
+      ${li < nL - 1 ? `<div class="row" style="gap:8px"><button class="btn ghost small" data-espli="${li + 1}" style="flex:1">⏭ Siguiente tema</button>${li < nL - 2 ? `<button class="btn ghost small" data-espli="${nL - 1}" style="flex:1">⏩ Saltar al último</button>` : ''}</div>` : ''}` : '';
     return `<div class="players" style="grid-template-columns:1fr;margin:8px 0 4px">
       ${TRACKS.previa ? paso(1, `🎶 Música de espera <small class="muted">(${nL} temas en rueda)</small>`, 'esp-ini') : ''}
-      </div>
+      </div>${ctl}
       <p class="muted" style="margin:4px 0 0">${S.auto !== false ? '🤖 Automático: al terminar el último tema de la rueda pasa a la previa, con aviso y «✋ Frenar acá» (frenado, la música de espera sigue en rueda).' : '✋ Manual: la previa la lanzás vos con su botón.'}</p>`;
   }
   function esperaVol() {
@@ -8022,8 +8057,11 @@ function initControl() {
     abortSeq();
     if (enVoz) temaFrenar('pasaste a manual');   // en manual, el tema espera tu toque
   });
+  let espLiVisto = null;
   window.__onMusicStatus = (a, b) => {
     lastMus = a;
+    // v128: cambió el tema de la espera (o empezó a sonar): se actualiza el panel con «Sonando…» y los botones
+    { const li = a && a.key === 'previa' ? a.li : null; if (li !== espLiVisto) { espLiVisto = li; if (SCRIPT[S.slide].k === 'previa') renderControl(); } }
     if (seq && seq.phase === 'apertura' && !seq.pending) {
       const k = SCRIPT[S.slide].k, aviso = (PREVIA && PREVIA.avisoSeg) || 8;
       if (k === 'intro') {
