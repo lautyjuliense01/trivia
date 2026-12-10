@@ -1603,7 +1603,7 @@ body{background:
 <script>
 (() => {
 'use strict';
-const VERSION = 'v124 · 09/12 01:50';
+const VERSION = 'v126 · 09/12 02:40';
 const D = window.TRIVIA;
 D.rondas = (D.rondas || []).filter(r => r && r.activa !== false && (r.preguntas || []).length);   // activa: false = la ronda no se juega
 // respuesta: 'version' en datos.js = cuántas versiones del programa se hicieron (sale solo de VERSION: v97 → 97)
@@ -1985,8 +1985,9 @@ function createMusic(containerId, tracks, onLabel, onMutedBlock, onEnded, conApo
     };
   }
   async function fPlay(key, opts) {
+    const gen = playGen;
     const buf = await loadBuf(key);
-    if (current !== key) return;
+    if (current !== key || gen !== playGen) return;   // v125: mientras cargaba se apagó o se pidió otro tema
     const desde = opts.from != null ? opts.from : (tracks[key].start || 0);
     fStart(key, buf, desde, !opts.instant);
     if (conApoyoBucle) log(`🎵 ${tracks[key].name}: arranca${desde > 0.5 ? ' desde el ' + desde.toFixed(1) : ' de cero'} (${window.__momento || '?'}${opts.restart ? ', reinicio pedido' : ''})`, '');   // para rastrear reinicios
@@ -2015,7 +2016,7 @@ function createMusic(containerId, tracks, onLabel, onMutedBlock, onEnded, conApo
     playGen++; retried = null;
     if (lentTo) { const f = lentTo; lentTo = null; try { f(); } catch {} }   // estaba prestado al bucle: lo recupera
     const gen0 = playGen;
-    if (!opts.restart && F && F.key === key && !F.paused && !F.killed) { current = key; return; }   // ya suena ese mismo archivo: nunca lo reinicia
+    if (!opts.restart && F && F.key === key && !F.paused && !F.killed) { current = key; if (F.saliendo) { F.saliendo = false; fFade(lv(), 600); } return; }   // v125: si se estaba apagando, vuelve a subir   // ya suena ese mismo archivo: nunca lo reinicia
     if (current === key && !opts.restart && (F ? !F.paused : (ready && player.getPlayerState() === S().PLAYING))) return;
     if (F) {   // venía sonando un tema de archivo
       if (opts.xfade > 0) { await fFade(0, opts.xfade); if (gen0 !== playGen) return; opts = { ...opts, instant: false }; }
@@ -2074,13 +2075,22 @@ function createMusic(containerId, tracks, onLabel, onMutedBlock, onEnded, conApo
     boostT = setTimeout(() => { if (current === k0) fadeTo(lv(), downMs); }, holdMs);
   }
   async function stop(ms = 900) {
-    if (F) { current = null; const gen = ++playGen; await fFade(0, ms); if (gen === playGen) fKill(0); onLabel && onLabel('Música: en pausa'); return; }
-    if (!ready) return;
-    needsFadeIn = false;
-    current = null;
-    const gen = ++playGen;
-    await fadeTo(0, ms);
+    // v125: apagar es apagar, por cualquier camino: se olvida el tema pedido (un archivo que todavía se estaba cargando ya no arranca),
+    // se cancela cualquier cambio en curso y lo que esté sonando (archivo y/o YouTube) baja y se corta
+    current = null; const gen = ++playGen; needsFadeIn = false;
+    if (lentTo) { const f = lentTo; lentTo = null; try { f(); } catch {} }
+    if (F) {
+      const f = F; f.saliendo = true;
+      if (ready) { try { if (player.getPlayerState() === S().PLAYING) ytFadeOut(Math.max(300, ms)); } catch {} }   // por si quedaba YouTube de fondo
+      await fFade(0, ms);
+      if (F === f) { if (gen === playGen) fKill(0); } else if (!f.killed) { f.killed = true; try { f.src.stop(); } catch {} }
+      onLabel && onLabel('Música: en pausa'); return;
+    }
+    if (!ready) { onLabel && onLabel('Música: en pausa'); return; }
+    rampOn = false; fadeTo(0, ms);
+    await new Promise(r => setTimeout(r, ms + 60));   // v125: por tiempo, no por el fundido (si otro fundido lo pisaba, nunca se pausaba)
     if (gen !== playGen) return;   // mientras se apagaba arrancó otro tema: no lo pauses
+    clearInterval(fadeTimer);
     try { player.pauseVideo(); } catch {}
     current = null;
     onLabel && onLabel('Música: en pausa');
@@ -2236,11 +2246,23 @@ function createMusic(containerId, tracks, onLabel, onMutedBlock, onEnded, conApo
   // préstamo (lado del reproductor de efectos)
   let lentTo = null;
   function lend(fn) { lentTo = fn; if (fn) current = null; }
-  function duck(k, ms) { if (F) { fFade(lv() * k, 180).then(() => setTimeout(() => { if (F) fFade(lv(), 700); }, Math.max(200, ms - 180))); return; } if (!ready || !current) return; fadeTo(Math.round(lv() * k), 180).then(() => setTimeout(() => { if (current) fadeTo(lv(), 700); }, Math.max(200, ms - 180))); }
-  function ramp(to, ms) { if (F) { musicVol = to; fFade(lv(), Math.max(300, ms)); return; } if (!ready) return; rampOn = true; musicVol = to; fadeTo(lv(), Math.max(300, ms)).then(() => { rampOn = false; }); }
+  function duck(k, ms) { if (F) { if (F.saliendo || current !== F.key) return; const f0 = F; fFade(lv() * k, 180).then(() => setTimeout(() => { if (F === f0 && !F.saliendo && current === F.key) fFade(lv(), 700); }, Math.max(200, ms - 180))); return; } if (!ready || !current) return; fadeTo(Math.round(lv() * k), 180).then(() => setTimeout(() => { if (current) fadeTo(lv(), 700); }, Math.max(200, ms - 180))); }
+  function ramp(to, ms) { if (F) { musicVol = to; if (!F.saliendo && current === F.key) fFade(lv(), Math.max(300, ms)); return; } if (!ready || !current) { musicVol = to; return; } rampOn = true; musicVol = to; fadeTo(lv(), Math.max(300, ms)).then(() => { rampOn = false; }); }
   function cancelRamp() { if (!rampOn) return; clearInterval(fadeTimer); rampOn = false; }
-  function setLevel(now) { if (F) { fFade(lv(), now ? 30 : 300); return; } if (!ready || !current) return; try { if (needsFadeIn) return; if (now) { clearInterval(fadeTimer); player.setVolume(lv()); } else fadeTo(lv(), 300); } catch {} }
-  return { play, stop, boost, cue, fallidos: () => [...fallidos].sort(), enableSound, status, setLevel, ramp, cancelRamp, duck, pos, release, relock, seek, toggle, rate, setPartner, setLoopCfg, lend, raw: () => player, isLent: () => !!lentTo, looping: () => (F ? F.loop : loopOn), isReady: () => ready, current: () => current };
+  function setLevel(now) { if (F) { if (!F.saliendo && current === F.key) fFade(lv(), now ? 30 : 300); return; } if (!ready || !current) return; try { if (needsFadeIn) return; if (now) { clearInterval(fadeTimer); player.setVolume(lv()); } else fadeTo(lv(), 300); } catch {} }
+  // v125: ¿suena algo que nadie pidió? (tema de archivo o video que siguió después de apagar)
+  function huerfano() {
+    if (current) return null;
+    if (F && !F.killed && !F.saliendo && !F.paused) return tracks[F.key].name;
+    try { if (ready && !lentTo && !(swap && swap.phase) && player.getPlayerState() === S().PLAYING && player.getVolume() > 0) return 'el video de YouTube'; } catch {}
+    return null;
+  }
+  function matarHuerfano() {
+    if (current) return;
+    if (F && !F.killed && !F.saliendo) fKill(800);
+    try { if (ready && !lentTo) { clearInterval(fadeTimer); ytFadeOut(800); } } catch {}
+  }
+  return { huerfano, matarHuerfano, play, stop, boost, cue, fallidos: () => [...fallidos].sort(), enableSound, status, setLevel, ramp, cancelRamp, duck, pos, release, relock, seek, toggle, rate, setPartner, setLoopCfg, lend, raw: () => player, isLent: () => !!lentTo, looping: () => (F ? F.loop : loopOn), isReady: () => ready, current: () => current };
 }
 
 
@@ -3903,49 +3925,54 @@ if (typeof ResizeObserver !== 'undefined') {
   const scan = () => document.querySelectorAll('.show-logo:not([data-fr])').forEach(el => { el.dataset.fr = 1; slFrameFit(el); ro.observe(el); });
   let pend = false; new MutationObserver(() => { if (!pend) { pend = true; requestAnimationFrame(() => { pend = false; scan(); }); } }).observe(document.documentElement, { childList: true, subtree: true });
 }
-/* El ticket dorado: una sola lámina dorada (sin talón ni troquel), con esquinas caladas, marco art déco y todo centrado */
+/* El ticket dorado (v126): una sola lámina dorada, sin troquel ni muescas. Toma el lenguaje del logo: esquinas cortadas
+   en diagonal, marco doble, escuadras en L y rombos; letras grabadas al centro. "PASE ÚNICO" y el número a los costados, como un ticket. */
 const ENJ = () => (D.premiosEnJuego || []);
 function goldTicketHTML(nombre, u = 'a') {
-  // esquinas caladas (cóncavas) y una muesca chica al medio de cada lado: forma de ticket, pero de una sola pieza
-  const shape = 'M44 0H956A44 44 0 0 0 1000 44V206a24 24 0 0 0 0 48V416A44 44 0 0 0 956 460H44A44 44 0 0 0 0 416V254a24 24 0 0 0 0-48V44A44 44 0 0 0 44 0z';
-  const marco = 'M70 22H930A48 48 0 0 0 978 70V390A48 48 0 0 0 930 438H70A48 48 0 0 0 22 390V70A48 48 0 0 0 70 22z';
-  let guil = '';
-  for (let k = 0; k < 14; k++) { let d = ''; for (let x = 0; x <= 1000; x += 10) { const y = 40 + k * 29 + 9 * Math.sin(x / 38 + k * 0.7); d += (x ? 'L' : 'M') + x + ' ' + y.toFixed(1); } guil += `<path d="${d}"/>`; }
-  const ros = cx => { let r = ''; for (let k = 0; k < 24; k++) r += `<ellipse cx="${cx}" cy="230" rx="46" ry="16" transform="rotate(${k * 7.5} ${cx} 230)"/>`; return r; };
-  const abanico = (x, y, sx, sy) => `<g transform="translate(${x} ${y}) scale(${sx} ${sy})">${[0, 1, 2, 3, 4].map(k => `<path d="M0 0L${(Math.cos((k * 22.5) * Math.PI / 180) * 62).toFixed(1)} ${(Math.sin((k * 22.5) * Math.PI / 180) * 62).toFixed(1)}"/>`).join('')}<path d="M62 0A62 62 0 0 1 0 62"/><path d="M40 0A40 40 0 0 1 0 40"/></g>`;
-  const medalla = cx => `<g fill="none" stroke="#3a2204" stroke-opacity=".55"><circle cx="${cx}" cy="230" r="56" stroke-width="2"/><circle cx="${cx}" cy="230" r="49" stroke-width="1"/></g>
-    <path transform="translate(${cx - 885} 0)" d="M885 196l8.3 18.2 19.9 2.2-14.9 13.4 4.2 19.6L885 239.4l-17.5 10 4.2-19.6-14.9-13.4 19.9-2.2z" fill="url(#gt-ink-${u})"/>`;
+  const oct = (i, c) => `M${c + i} ${i}H${1000 - c - i}L${1000 - i} ${c * 0.8 + i}V${460 - c * 0.8 - i}L${1000 - c - i} ${460 - i}H${c + i}L${i} ${460 - c * 0.8 - i}V${c * 0.8 + i}Z`;
+  const shape = oct(0, 42), marco1 = oct(24, 44), marco2 = oct(34, 40);
+  let cep = '';   // metal cepillado: líneas finas horizontales, apenas visibles
+  for (let y = 6; y < 460; y += 5) cep += `M0 ${y}H1000`;
+  const ele = (x, y, sx, sy) => `<g transform="translate(${x} ${y}) scale(${sx} ${sy})"><path d="M0 0H74M0 0V56M16 16H50M16 16V38"/></g>`;
+  const rombo = (x, y, r) => `<path d="M${x} ${y - r}l${r} ${r}-${r} ${r}-${r}-${r}z"/>`;
   const yr = (D.edicion.match(/\d{4}/) || [''])[0];
-  const eng = (txt, x, y, size, ls, weight = 900, extra = '') =>   // letras grabadas: luz abajo, sombra arriba
+  const ed = esc(D.edicion.replace(/\s*\d{4}\s*/, ' ').trim().toUpperCase());   // el año va solo abajo
+  const eng = (txt, x0, y, size, ls, weight = 900, extra = '', x = x0 + ls / 2) =>   // letras grabadas: luz abajo, sombra arriba (x corrido medio espaciado: centrado real)
     `<text x="${x}" y="${y + 1.6}" font-size="${size}" letter-spacing="${ls}" font-weight="${weight}" fill="#fff4cf" fill-opacity=".75" ${extra}>${txt}</text>
      <text x="${x}" y="${y - 1}" font-size="${size}" letter-spacing="${ls}" font-weight="${weight}" fill="#3a2102" fill-opacity=".35" ${extra}>${txt}</text>
      <text x="${x}" y="${y}" font-size="${size}" letter-spacing="${ls}" font-weight="${weight}" fill="url(#gt-ink-${u})" ${extra}>${txt}</text>`;
   return `<div class="gticket"><div class="gt-tilt">
     <svg class="gt-body" viewBox="0 0 1000 460" aria-hidden="true"><defs>
-      <linearGradient id="gt-foil-${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7d5110"/><stop offset=".16" stop-color="#e9c46a"/><stop offset=".3" stop-color="#b9832a"/><stop offset=".47" stop-color="#fbe6a6"/><stop offset=".6" stop-color="#c8912c"/><stop offset=".8" stop-color="#f0cf7e"/><stop offset="1" stop-color="#8a5a14"/></linearGradient>
-      <radialGradient id="gt-hl-${u}" cx=".5" cy=".3" r=".75"><stop offset="0" stop-color="#fff8dc" stop-opacity=".55"/><stop offset=".55" stop-color="#fff8dc" stop-opacity="0"/></radialGradient>
+      <linearGradient id="gt-foil-${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a8761e"/><stop offset=".22" stop-color="#e8c56f"/><stop offset=".45" stop-color="#fbe9b4"/><stop offset=".62" stop-color="#d9ab4f"/><stop offset=".84" stop-color="#f2d48a"/><stop offset="1" stop-color="#9c6b18"/></linearGradient>
+      <radialGradient id="gt-hl-${u}" cx=".5" cy=".42" r=".62"><stop offset="0" stop-color="#fffaf0" stop-opacity=".42"/><stop offset="1" stop-color="#fffaf0" stop-opacity="0"/></radialGradient>
+      <linearGradient id="gt-edge-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6d6"/><stop offset=".5" stop-color="#c99633"/><stop offset="1" stop-color="#6e470c"/></linearGradient>
       <linearGradient id="gt-ink-${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c1802"/><stop offset=".55" stop-color="#5a370a"/><stop offset="1" stop-color="#3a2204"/></linearGradient>
       <linearGradient id="gt-shine-${u}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
       <clipPath id="gt-clip-${u}"><path d="${shape}"/></clipPath></defs>
       <g clip-path="url(#gt-clip-${u})">
         <rect width="1000" height="460" fill="url(#gt-foil-${u})"/>
-        <g fill="none" stroke="#5a3707" stroke-opacity=".11" stroke-width="1.2">${guil}</g>
-        <g fill="none" stroke="#5a3707" stroke-opacity=".2" stroke-width="1">${ros(125)}${ros(875)}</g>
+        <path d="${cep}" stroke="#5a3707" stroke-opacity=".05" stroke-width="1"/>
         <rect width="1000" height="460" fill="url(#gt-hl-${u})"/>
-        <path d="${marco}" fill="none" stroke="#4a2c05" stroke-opacity=".6" stroke-width="2.2"/>
-        <path d="${marco}" fill="none" stroke="#fff3c8" stroke-opacity=".5" stroke-width="1" transform="translate(1.4 1.4)"/>
-        <rect x="40" y="40" width="920" height="380" rx="30" fill="none" stroke="#4a2c05" stroke-opacity=".3" stroke-width="1"/>
-        <g fill="none" stroke="#3a2204" stroke-opacity=".45" stroke-width="1.4">${abanico(52, 52, 1, 1)}${abanico(948, 52, -1, 1)}${abanico(52, 408, 1, -1)}${abanico(948, 408, -1, -1)}</g>
+        <g fill="none" stroke="#3a2204">
+          <path d="${marco1}" stroke-opacity=".62" stroke-width="3"/>
+          <path d="${marco2}" stroke-opacity=".4" stroke-width="1.2"/>
+          <g stroke-opacity=".55" stroke-width="2.2">${ele(62, 62, 1, 1)}${ele(938, 62, -1, 1)}${ele(62, 398, 1, -1)}${ele(938, 398, -1, -1)}</g>
+        </g>
+        <path d="${marco1}" fill="none" stroke="#fff3c8" stroke-opacity=".45" stroke-width="1" transform="translate(1.3 1.3)"/>
         <rect class="gt-glint" x="-260" y="-40" width="200" height="540" fill="url(#gt-shine-${u})"/>
       </g>
+      <path d="${oct(1.5, 42)}" fill="none" stroke="url(#gt-edge-${u})" stroke-width="3"/>
+      <g fill="#3a2204" fill-opacity=".62">${rombo(500, 24, 10)}${rombo(500, 436, 10)}</g>
       <g font-family="Cinzel" text-anchor="middle">
-        ${eng('◆ &#160;' + esc(D.edicion) + '&#160; ◆', 500, 96, 17, 4.2, 700)}
-        ${eng('EL', 500, 150, 30, 14, 700)}
-        ${eng('TICKET', 500, 252, 112, 7)}
-        ${eng('DORADO', 500, 354, 112, 7)}
-        <path d="M330 384h140M530 384h140" stroke="#3a2204" stroke-opacity=".55" stroke-width="1.5"/><path d="M500 376l8 8-8 8-8-8z" fill="#3a2204" fill-opacity=".6"/>
-        ${nombre ? eng(esc(nombre).toUpperCase(), 500, 420, 28, 6, 700) : eng(yr, 500, 418, 18, 8, 700)}
-        ${medalla(125)}${medalla(875)}
+        <path d="M236 98h80M684 98h80" stroke="#3a2204" stroke-opacity=".5" stroke-width="1.4"/>
+        ${eng(ed, 500, 104, 16, 6, 700)}
+        ${eng('EL', 500, 152, 28, 14, 700)}
+        ${eng('TICKET', 500, 252, 106, 8)}
+        ${eng('DORADO', 500, 350, 106, 8)}
+        <path d="M352 382h126M522 382h126" stroke="#3a2204" stroke-opacity=".5" stroke-width="1.4"/><g fill="#3a2204" fill-opacity=".6">${rombo(500, 382, 7)}</g>
+        ${nombre ? eng(esc(nombre).toUpperCase(), 500, 418, 26, 6, 700) : eng(yr, 500, 414, 18, 9, 700)}
+        ${eng('PASE ÚNICO', 0, 0, 14, 7, 700, 'transform="translate(96 230) rotate(-90)"')}
+        ${eng('N<tspan font-size="9" dy="-5">O</tspan><tspan dy="5">&#160;0001</tspan>', 0, 0, 14, 7, 700, 'transform="translate(904 230) rotate(90)"')}
       </g>
     </svg>
   </div></div>`;
@@ -4525,6 +4552,14 @@ function initScreen() {
     if ((SCRIPT[st.slide] || {}).k === 'previa') { add('previa'); Object.keys(TRACKS).filter(k => /^pista\d/.test(k)).forEach(add); }
     return ks;
   };
+  let huerfDesde = 0;
+  setInterval(() => {   // v125: algo suena sin que ninguna pantalla lo haya pedido (siguió después de apagarse): a los 6 s se corta
+    const h = ESPEJO ? null : music.huerfano();
+    if (!h) { huerfDesde = 0; return; }
+    if (!huerfDesde) { huerfDesde = Date.now(); return; }
+    if (Date.now() - huerfDesde < 6000) return;
+    huerfDesde = 0; log(`🎵 Seguía sonando «${h}» sin que ninguna pantalla lo pidiera: lo apago`, 'e'); music.matarHuerfano();
+  }, 1000);
   setInterval(() => {
     if (ESPEJO || !cur || cur.slide < 0 || negroHold || Date.now() - vigiaCambio < 9000) { vigiaDesde = 0; return; }
     const k = music.current();
@@ -4959,6 +4994,7 @@ function initScreen() {
   let lastAjuste = null;
   let locAudio = null;
   let revMon = null, revLocal = null, revTension = null, revResend = 0, revSinMus = 0, revLastT = null;   // pregunta con tema en bucle
+  let reinicioVisto;   // v125: el último reinicio de partida que vio la tele
   let cur = { slide: -1 }, curRev = null, confettiLoop = null, introTimer = null, cineHits = [], contPhase = null;
   const CONT_PRE = 1600;
   const stage = $('#stage');
@@ -5541,7 +5577,7 @@ function initScreen() {
      y la cuenta aparece desde el negro. Lo que llega mientras tanto se aplica al final. */
   let negroHold = null;
   function renderNegro(st) {
-    if (negroHold) { negroHold.st = st; return; }
+    if (negroHold) { negroHold.st = st; direct(st); return; }   // v125: la música obedece ya (ej.: reiniciar en pleno fundido); la imagen, al terminar el negro
     const from = SCRIPT[cur.slide];
     // Cada vez que la música se apaga despacio antes del tema nuevo (al salir de una pregunta, antes de Presentamos, antes de los premios…),
     // la pantalla baja a negro junto con ella y lo nuevo aparece desde el negro cuando arranca su tema: imagen y música entran juntas.
@@ -5613,6 +5649,12 @@ function initScreen() {
       document.body.appendChild(t); setTimeout(() => t.remove(), 3600);
       if (st.ajusteMsg.d > 0) FX('ajuste', () => boomGrave(0.4));
     } else if (st.ajusteMsg) lastAjuste = st.ajusteMsg.id;
+    const reinicioNuevo = st.reinicio && reinicioVisto !== undefined && st.reinicio !== reinicioVisto;
+    if (st.reinicio && reinicioVisto === undefined) reinicioVisto = st.reinicio; else if (reinicioNuevo) reinicioVisto = st.reinicio;
+    if (reinicioNuevo) {   // v125: reinicio desde el celu: silencio total, pase lo que pase (el primero que llega al conectar no cuenta)
+      log('🗑 Reinicio: se corta toda la música', 'o');
+      music.stop(700); if (fxPlayer) fxPlayer.stop(300); try { if (fxPlayer && TRACKS.anfitrionVoz) vozPlayer(fxPlayer).stop(300); } catch {}
+    }
     choreo(st, sl, changed);
     if (TRACKS.previa) TRACKS.previa.fin = !!st.esperaFin;   // el celu armó el paso a la previa: la rueda no vuelve a empezar
     direct(st);
@@ -7435,8 +7477,10 @@ function initControl() {
     if (!resetArmed) { b.textContent = '¿Seguro? Tocá de nuevo para borrar todo'; resetArmed = setTimeout(() => { resetArmed = null; b.textContent = 'Reiniciar partida'; }, 4000); return; }
     clearTimeout(resetArmed); resetArmed = null; b.textContent = 'Reiniciar partida';
     if (seq) abortSeq('Secuencia de previa cancelada', true);
+    // v125: lo mismo que al volver atrás, y más: nada de la pantalla en la que estabas sigue corriendo
+    if (revPlan) revDone(); clearTimeout(revealT); cancelarPaso(); ticketEnCamino = false; cortoFalla = null; cortoProg = null;
     const ini = (PREVIA && PREVIA.inicio) || {};
-    S = { slide: 0, step: null, overlay: null, results: {}, delayMs: S.delayMs, hidePlayer: S.hidePlayer, vol: S.vol, ritmo: S.ritmo, acentos: S.acentos, bucleAj: S.bucleAj, crEn: S.crEn, notas: S.notas, volPistas: S.volPistas, auto: S.auto, bucleModo: S.bucleModo, bucleAnt: S.bucleAnt, previaModo: ini.pantalla || 'apagado' };
+    S = { slide: 0, step: null, overlay: null, results: {}, delayMs: S.delayMs, hidePlayer: S.hidePlayer, vol: S.vol, ritmo: S.ritmo, acentos: S.acentos, bucleAj: S.bucleAj, crEn: S.crEn, notas: S.notas, volPistas: S.volPistas, auto: S.auto, bucleModo: S.bucleModo, bucleAnt: S.bucleAnt, previaModo: ini.pantalla || 'apagado', reinicio: Date.now() };
     if (ini.volumen != null) { S.vol = ini.volumen; S.volListo = true; $('#set-vol').value = S.vol; $('#set-vol-v').textContent = S.vol; if (link) link.send({ type: 'vol', v: S.vol }); }   // queda en el de inicio de la previa; si lo cambiás, la previa arranca con el tuyo
     log('Partida reiniciada · luz de sala, lista para la previa', 'o');
     lastLightKey = null; lastLook = null;
