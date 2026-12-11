@@ -158,7 +158,10 @@ window.TRIVIA = {
     presentacion: { id: '7EhnvUTkBZM', archivo: 'presentacion.mp3', volumen: 0.93, nombre: 'The Good, the Bad and the Ugly', inicio: 26.3, bucle: [67.65, 131.642], fundido: 0.15 },
                   // bucle: del 131,64 vuelve al 67,65 (la segunda vuelta del tema, medida en el audio) · fundido: segundos de mezcla en el salto
     ronda:        { id: 'usLbaOEjqV4', archivo: 'pregunta.mp3', nombre: 'Presentación de ronda (¿Quién quiere ser millonario?)', inicio: 8.19, bucle: [8.1857, 36] },   // solo el tramo del medio, en bucle
-    pregunta:     { id: 'usLbaOEjqV4', archivo: 'pregunta.mp3', nombre: '100-1000 Questions', bucle: [8.1857, 36], revela: 49, salida: 18.5 },
+    pregunta:     { id: 'usLbaOEjqV4', archivo: 'pregunta.mp3', nombre: '100-1000 Questions', bucle: [8.1857, 36], revela: 49, salida: 18.5,
+                    golpe: 48.9, pulso: 0.4345984, pulsoFase: 0.352 },
+                  // golpe/pulso/pulsoFase (medidos en el audio: 138 pulsos por minuto, 64 pulsos por vuelta del bucle): con «⚡ Revelar ahora»
+                  //   el tema entra en el próximo pulso directo al golpe de la respuesta (48,9), sin el pedazo de 2 s que se colaba antes
                   // salida: hasta este segundo, el tramo suena idéntico en la segunda pasada (36 a 46,3). Si pedís revelar
                   //   mientras suena el 8,2–18,5, salta al mismo punto de la segunda pasada sin que se note y la respuesta llega antes.
                   // archivo: suena desde el MP3 del repositorio (bucle exacto, sin hueco). Si no lo encuentra, usa el video de YouTube (id).
@@ -194,7 +197,8 @@ window.TRIVIA = {
 
     ganador:      { id: '32C0ohT-JFU', nombre: 'We Are the Champions (Queen)' },   // arranca con "El ganador de El Ticket Dorado es…" y sigue con la explosión (tu toque)
     premios:      { id: '3GwjfUFyY6M', nombre: 'Celebration (Kool & The Gang)', volumen: 0.7 },   // mientras eligen los premios (se repite)
-    enjuego:      { id: 'BuYf0taXoNw', archivo: 'premios.mp3', volumen: 0.71, nombre: "He's a Pirate (Piratas del Caribe)", bucle: [0.05, 155.3] },
+    enjuego:      { id: 'BuYf0taXoNw', archivo: 'premios.mp3', volumen: 0.71, nombre: "He's a Pirate (Piratas del Caribe)", bucle: [48.07, 114.453], fundido: 0.15 },
+                  // bucle medido en el audio: el tramo del 48 se repite casi idéntico 66,383 s después; del 114,45 vuelve al 48,07 (antes volvía del final al principio y se notaba)
                   // mientras se dan vuelta los premios. Dura 2:35; si se termina, vuelve a empezar sin los 2,5 s de silencio del final
     ticket:       { id: '',            nombre: 'A definir: aparece el ticket dorado' },  // cuando aparece el ticket
     muletilla:    { id: '',            nombre: 'A definir: muletilla del ticket', inicio: 0 },   // fragmento corto para el botón 🎫 (vacío = campanas)
@@ -232,7 +236,8 @@ window.TRIVIA = {
     foto: 0.7,            // foto pixelada: aire y dos campanitas cuando sale la respuesta (la música de la ronda sigue sin cortarse)
     participantes: 0.5,   // un golpe seco con brillo dorado cuando aparece cada participante (0.5 = a mitad de volumen)
     ticket: 0.6,       // el ticket dorado: cuando aparece entre los premios, la explosión del ganador y el ticket que cruza la pantalla (🎫)
-    apertura: false,   // golpes graves y aire de los avisos, los créditos, el logo de neón, el título y las frases de tu entrada
+    apertura: false,   // golpes graves y aire de los avisos, los créditos, el título y las frases de tu entrada
+    productora: 0.8,   // el cartel de neón «Bioingeniería Animation Studios»: zumbido de los tubos, chasquido al prender cada uno y un golpe chico
     tarjetas: false,   // cada tarjeta de "Cómo se juega" y cada premio que se da vuelta
     cuenta: false,     // cada puesto que se revela en la cuenta final
     respuesta: false,  // campanas al revelar cada respuesta
@@ -360,6 +365,9 @@ window.TRIVIA = {
     //   vMin1000: brillo mínimo (0-1000) para que no se apague en los looks muy oscuros
     //   Es solo RGB: los blancos se arman con color (si algún día tuviera canal blanco: blanco: true)
     tira:  { id: 'eb65b658340d7685eatgz1', modo: 'dp', vMin1000: 10, escala: 0.7 },   // detrás de la tele: escala baja su brillo en todos los looks (1 = igual que el techo)
+    // aparte: no sigue los looks del show; solo se apaga cuando bajan las luces (la previa baja la luz o arranca la apertura)
+    //   y se vuelve a prender cuando terminan los créditos (con el color y brillo que tenía)
+    mesa:  { id: 'ebb6f2f558f79e0904r5zs', aparte: true, nombre: 'Comedor - Mesa', apagaEn: 'bajaLuz', prendeEn: 'finCreditos' },
   },
 
   /* ---------- Luces (Tuya directo) ----------

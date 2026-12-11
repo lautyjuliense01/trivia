@@ -606,6 +606,9 @@ img.foto-byn{filter:grayscale(1) contrast(1.15)}
 
 /* v25: entrada del presentador */
 .v-host{min-height:80vh;display:flex;flex-direction:column;align-items:center;justify-content:center}
+/* v130: las frases de tu entrada van siempre sobre negro (antes dependía de si la luz «oscuro» ya había oscurecido la tele: a veces se veía el telón) */
+.host-fondo{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse 75% 65% at 50% 50%,#0a0304 0%,#000 72%);transition:opacity .35s ease}
+.v-host.golpe .host-fondo{opacity:0}
 /* v28: textos de la espera con tipografía de tráiler */
 .host-wait{position:relative;height:34vh;width:100vw;margin-left:0;flex:none;overflow:visible}
 .hw{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0}
@@ -779,14 +782,23 @@ body.espejo .status-chip,body.espejo .yt-wrap,body.espejo #scr-sound,body.espejo
 .nz-ico{width:clamp(150px,17vw,260px);height:auto;overflow:visible}
 .nz-ico path{fill:none;stroke:rgba(140,180,190,.16);stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round;transition:stroke .04s}
 .nz-ico.on path{stroke:#d8feff}
-.nz-ico.on{filter:drop-shadow(0 0 3px #7ff9ff) drop-shadow(0 0 10px #18e6ff) drop-shadow(0 0 28px rgba(0,190,255,.75))}
-.nz-script{font-family:'Yellowtail',cursive;font-size:clamp(70px,9.6vw,150px);line-height:1;margin-top:-.08em;padding:0 .2em;color:rgba(255,160,120,.10);transform:rotate(-4deg)}
-.nz-script.on{color:#fff3ea;text-shadow:0 0 3px #fff,0 0 9px #ff7a3a,0 0 20px #ff4f1a,0 0 42px #ff3d0d,0 0 80px rgba(255,60,10,.55)}
-.nz-block{font-family:'Montserrat',sans-serif;font-weight:800;font-size:clamp(30px,4vw,66px);letter-spacing:.55em;margin:.12em 0 0 .55em;
-  color:transparent;-webkit-text-stroke:2.5px rgba(140,190,200,.16)}
-.nz-block.on{-webkit-text-stroke:2.5px #d8feff;filter:drop-shadow(0 0 3px #7ff9ff) drop-shadow(0 0 10px #18e6ff) drop-shadow(0 0 26px rgba(0,190,255,.7))}
-.nz-block.on .nz-flaky{animation:nzFlaky 2.3s 1.1s steps(1) infinite}
-@keyframes nzFlaky{0%,36%,40%,43%,100%{-webkit-text-stroke-color:#d8feff}37%,42%{-webkit-text-stroke-color:rgba(140,190,200,.18)}}
+.nz-ico.on{filter:drop-shadow(0 0 2px #7ff9ff) drop-shadow(0 0 10px #18e6ff) drop-shadow(0 0 28px rgba(0,190,255,.75))}
+.nz-ico{shape-rendering:geometricPrecision}
+.nz-script{font-family:'Yellowtail',cursive;font-size:clamp(70px,9.6vw,150px);line-height:1;margin-top:-.08em;padding:0 .2em;transform:rotate(-4deg)}
+/* v130: cada letrero tiene dos capas en el mismo lugar: atrás el brillo (difuso a propósito) y adelante la letra limpia, sin filtros, bien nítida */
+.nz-script,.nz-block{display:grid;-webkit-font-smoothing:antialiased;text-rendering:geometricPrecision}
+.nz-g,.nz-c{grid-area:1/1}
+.nz-script .nz-g{color:transparent}
+.nz-script .nz-c{color:rgba(255,160,120,.10)}
+.nz-script.on .nz-g{text-shadow:0 0 10px #ff7a3a,0 0 22px #ff4f1a,0 0 44px #ff3d0d,0 0 84px rgba(255,60,10,.55)}
+.nz-script.on .nz-c{color:#fff6ef;text-shadow:0 0 1px #fff,0 0 4px rgba(255,140,90,.9)}
+.nz-block{font-family:'Montserrat',sans-serif;font-weight:800;font-size:clamp(30px,4vw,66px);letter-spacing:.55em;margin:.12em 0 0 .55em}
+.nz-block .nz-g,.nz-block .nz-c{color:transparent;-webkit-text-stroke:2.5px rgba(140,190,200,.16)}
+.nz-block .nz-g{-webkit-text-stroke-color:transparent}
+.nz-block.on .nz-g{-webkit-text-stroke:3px #7ff9ff;filter:blur(1.5px) drop-shadow(0 0 8px #18e6ff) drop-shadow(0 0 24px rgba(0,190,255,.75))}
+.nz-block.on .nz-c{-webkit-text-stroke:2.2px #effeff}
+.nz-block.on .nz-c .nz-flaky,.nz-block.on .nz-g .nz-flaky{animation:nzFlaky 2.3s 1.1s steps(1) infinite}
+@keyframes nzFlaky{0%,36%,40%,43%,100%{opacity:1}37%,42%{opacity:.12}}
 .nz-sub{position:absolute;left:0;right:0;bottom:21vh;font-family:'Cormorant Garamond',serif;font-style:italic;font-weight:500;font-size:clamp(22px,2.4vw,38px);
   letter-spacing:.32em;color:#e9e4ee;opacity:0;animation:fadeIn 1.4s 3.9s ease-out forwards}
 .neon.apagado .nz-sub{transition:opacity .6s;opacity:0!important;animation:none}
@@ -1608,7 +1620,7 @@ body{background:
 <script>
 (() => {
 'use strict';
-const VERSION = 'v129 · 10/12 10:00';
+const VERSION = 'v133 · 10/12 22:55';
 const D = window.TRIVIA;
 D.rondas = (D.rondas || []).filter(r => r && r.activa !== false && (r.preguntas || []).length);   // activa: false = la ronda no se juega
 // respuesta: 'version' en datos.js = cuántas versiones del programa se hicieron (sale solo de VERSION: v97 → 97)
@@ -2240,6 +2252,17 @@ function createMusic(containerId, tracks, onLabel, onMutedBlock, onEnded, conApo
       if (pT >= b[0] && dest > pT + 0.5) fJump(T, dest);
     }
   }
+  // v131: «Revelar ahora»: sale del bucle y, en el próximo pulso del tema, salta directo al golpe de la respuesta (el golpe tapa el empalme;
+  // antes saltaba 2 s antes, en cualquier momento del compás, y se escuchaba un pedazo suelto del tema)
+  function saltarGolpe(to, fase, P) {
+    loopOn = false; swapStop();
+    if (!F) { try { if (ready && current) player.seekTo(to, true); } catch {} return; }
+    fReanchor(); F.loop = false; try { F.src.loop = false; } catch {}
+    const ctx = audioCtx(), pT = fPos(), r = F.rate || 1;
+    let wait = 0.06;
+    if (P > 0) { const ph = ((pT - (fase || 0)) % P + P) % P; wait = (P - ph) / r; if (wait < 0.06) wait += P / r; }
+    fJump(ctx.currentTime + wait, to, 0.04);
+  }
   // empalme exacto: el tema nuevo arranca en T (tiempo del audio) desde "offset" y el viejo se corta ahí mismo, con un fundido de 15 ms
   function fJump(T, offset, fade = 0.015) {
     const ctx = audioCtx(), f = F;
@@ -2282,7 +2305,7 @@ function createMusic(containerId, tracks, onLabel, onMutedBlock, onEnded, conApo
     if (F && !F.killed && !F.saliendo) fKill(800);
     try { if (ready && !lentTo) { clearInterval(fadeTimer); ytFadeOut(800); } } catch {}
   }
-  return { listaIr, huerfano, matarHuerfano, play, stop, boost, cue, fallidos: () => [...fallidos].sort(), enableSound, status, setLevel, ramp, cancelRamp, duck, pos, release, relock, seek, toggle, rate, setPartner, setLoopCfg, lend, raw: () => player, isLent: () => !!lentTo, looping: () => (F ? F.loop : loopOn), isReady: () => ready, current: () => current };
+  return { saltarGolpe, listaIr, huerfano, matarHuerfano, play, stop, boost, cue, fallidos: () => [...fallidos].sort(), enableSound, status, setLevel, ramp, cancelRamp, duck, pos, release, relock, seek, toggle, rate, setPartner, setLoopCfg, lend, raw: () => player, isLent: () => !!lentTo, looping: () => (F ? F.loop : loopOn), isReady: () => ready, current: () => current };
 }
 
 
@@ -2450,7 +2473,9 @@ D.luces = Object.assign({ contendientes: 'festejo', cuenta: 'tension' }, D.luces
 const LAMP_CFG = {};
 Object.entries(D.lamparas || { techo: '' }).forEach(([k, v]) => { LAMP_CFG[k] = typeof v === 'string' ? { id: v } : (v || {}); });
 const LAMPS = Object.fromEntries(Object.entries(LAMP_CFG).map(([k, v]) => [k, v.id || '']));
-const LAMP_NAMES = Object.keys(LAMPS);
+// v133: las lámparas «aparte» (ej.: la del comedor) no siguen los looks del show: solo se apagan y prenden en momentos puntuales (apagaEn / prendeEn)
+const LAMP_NAMES = Object.keys(LAMPS).filter(k => !LAMP_CFG[k].aparte);
+const LAMP_APARTE = Object.keys(LAMPS).filter(k => LAMP_CFG[k].aparte && LAMPS[k]);
 /* Para luces que no se llevan bien con las escenas de Tuya: todo se manda como color o blanco fijo */
 function plainLook(L) {
   if (L.tipo === 'efecto') { const c = (L.colores || [[0, 0, 60]])[0]; return { tipo: 'color', h: c[0], s: c[1], brillo: Math.max(5, Math.round((L.colores || [c]).reduce((a, x) => a + x[2], 0) / (L.colores || [c]).length)), nombre: L.nombre }; }
@@ -3247,8 +3272,8 @@ function neonHTML(c) {
   return `<div class="neon"><div class="nz-wall"></div><div class="nz-spill"></div>
     <div class="nz-sign">
       <svg class="nz-ico" viewBox="0 0 260 140" aria-hidden="true"><path d="M92,70 H110 L118,46 L128,96 L137,56 L142,70 H168"/>${[52, 68, 84].map(r => arc(r, -1) + arc(r, 1)).join('')}</svg>
-      <div class="nz-script">${esc(top)}</div>
-      ${bot ? `<div class="nz-block" style="font-size:${Math.min(4, 64 / (bot.length * 1.45 + 1)).toFixed(2)}vw;letter-spacing:${bot.length > 10 ? '.3em' : '.55em'};margin-left:${bot.length > 10 ? '.3em' : '.55em'}">${botHTML}</div>` : ''}
+      <div class="nz-script"><span class="nz-g">${esc(top)}</span><span class="nz-c">${esc(top)}</span></div>
+      ${bot ? `<div class="nz-block" style="font-size:${Math.min(4, 64 / (bot.length * 1.45 + 1)).toFixed(2)}vw;letter-spacing:${bot.length > 10 ? '.3em' : '.55em'};margin-left:${bot.length > 10 ? '.3em' : '.55em'}"><span class="nz-g">${botHTML}</span><span class="nz-c">${botHTML}</span></div>` : ''}
     </div>
     ${c.texto ? `<div class="nz-sub">${esc(c.texto)}</div>` : ''}
   </div>`;
@@ -3268,11 +3293,11 @@ function neonRun(t0, dur, timers) {
   parts.forEach((p, i) => FLICK.forEach(([dt, on]) => ev.push([t0 + p[1] + dt, i, on])));
   ev.forEach(([at, i, on]) => timers.push(setTimeout(() => set(i, on), at)));
   timers.push(setTimeout(() => { [0, 1, 2].forEach(i => set(i, 0)); const r = root(); if (r) r.classList.add('apagado'); }, t0 + apaga));
-  timers.push(setTimeout(() => FX('apertura', () => boomGrave(0.28)), t0 + parts[2][1] + 620));   // cuando prende entero, un golpe chico (es una productora chica)
+  timers.push(setTimeout(() => FX('productora', () => boomGrave(0.28)), t0 + parts[2][1] + 620));   // cuando prende entero, un golpe chico (es una productora chica)
   // sonido: zumbido de 100 Hz que crece con cada tubo encendido y un chasquido en cada tirón
   try {
-    const ctx = audioCtx(); if (!ctx || !fxNivel('apertura')) return;
-    let bus; FX('apertura', () => { bus = sfxOut(ctx); });
+    const ctx = audioCtx(); if (!ctx || !fxNivel('productora')) return;
+    let bus; FX('productora', () => { bus = sfxOut(ctx); });
     const T = ctx.currentTime + 0.03, at = ms => T + ms / 1000;
     const hum = ctx.createOscillator(); hum.type = 'sawtooth'; hum.frequency.value = 100;
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520; lp.Q.value = 2;
@@ -3282,7 +3307,7 @@ function neonRun(t0, dur, timers) {
     const state = [0, 0, 0];
     ev.slice().sort((a, b) => a[0] - b[0]).forEach(([ms, i, on]) => {
       state[i] = on; const n = state.reduce((a, b) => a + b, 0);
-      hg.gain.setValueAtTime(0.022 * n, at(ms));
+      hg.gain.setValueAtTime(0.04 * n, at(ms));
       if (on) {
         const c = ctx.createBufferSource(); c.buffer = noise(ctx);
         const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 3200 + Math.random() * 1800; bp.Q.value = 1.2;
@@ -5726,7 +5751,12 @@ function initScreen() {
     if (!revMon || cur.slide !== slide) return;
     const bk = bucleKeyOf(cur);
     if (!bk) return;
-    const b = TRACKS[bk], t = music.pos(), lead = D.revelarAhoraSeg != null ? +D.revelarAhoraSeg : 2, to = Math.max(0, b.revela - lead);
+    const b = TRACKS[bk], t = music.pos();
+    if (b.golpe != null) {   // v131: tema con el pulso medido: entra en el próximo pulso, directo al golpe
+      if (t != null && t < b.golpe) { music.saltarGolpe(b.golpe, b.pulsoFase || 0, b.pulso || 0); revResend = performance.now() + 700; }
+      return;
+    }
+    const lead = D.revelarAhoraSeg != null ? +D.revelarAhoraSeg : 2, to = Math.max(0, b.revela - lead);
     if (music.looping()) music.release();
     if (t != null && t < to) { music.seek(to); revResend = performance.now() + 450; }
   }
@@ -5911,7 +5941,7 @@ function initScreen() {
       const p = D.presentador;
       const chips = [esc(p.rol), esc(p.antiguedad)].filter(Boolean).map(c => `<span>${c}</span>`).join('');
       const t = hostTexts();
-      h = `<div class="v v-host" id="vhost">
+      h = `<div class="v v-host" id="vhost"><div class="host-fondo"></div>
           <div class="host-wait">${t.map((x, i) => { const { two, fs, mw } = hwSize(x.texto), last = i === t.length - 1;
             const tr = x.clock === 'tema', brasas = tr ? `<div class="hw-embers">${Array.from({ length: 22 }, () => `<i style="left:${(8 + Math.random() * 84).toFixed(1)}%;animation-delay:${(0.35 + Math.random() * 1.6).toFixed(2)}s;animation-duration:${(3.5 + Math.random() * 3.5).toFixed(2)}s;--dx:${((Math.random() - 0.5) * 12).toFixed(1)}vw"></i>`).join('')}</div>` : '';
             return `<div class="hw ${last ? 'last' : ''} ${two ? 'two' : ''} ${x.clock === 'voz' ? 'ep' : ''} ${tr ? 'tr' : ''}" style="--fs:${fs}vw${mw ? `;--mw:${mw}vw` : ''}"><div class="hw-smoke"></div><div class="hw-burst"></div><div class="hw-ring"></div><div class="hw-flare"></div>${brasas}<span>${esc(x.texto)}</span></div>`; }).join('')}</div>
@@ -6019,20 +6049,26 @@ function initScreen() {
       const geo = () => { const r = $('#roll'), f = r && r.querySelector('.roll-end'); return r && f ? { r, total: f.offsetTop + f.offsetHeight + innerHeight } : null; };
       const pintar = p => { const g = geo(); if (!g) return false; g.r.style.transform = `translateY(${(-Math.max(0, Math.min(1, p)) * g.total).toFixed(1)}px)`; return true; };
       const r0 = $('#roll'); if (r0) { r0.style.animation = 'none'; r0.style.willChange = 'transform'; }
-      let tIni = null, listo = false;
+      let tIni = null, listo = false, temaHasta = 0;
+      // v132: al terminar, una sola vez: «Fin» queda arriba y el celu prende la luz de sala
+      const terminar = por => { if (listo) return; listo = true; pintar(1); if (link) link.send({ type: 'creditosFin' }); log(`🎬 Terminaron los créditos (${por}): aviso al celu para la luz de sala`, 'o'); };
       const loop = () => {
         if (!$('#roll') || listo) return;
         raf = requestAnimationFrame(loop);
         const ms = music.status();
+        // antes: si el video terminaba un instante antes de que el rodillo llegara al final, se quedaba esperando para siempre y la luz no volvía
+        if (modo === 'tema' && (!ms || ms.key !== 'cierre')) { terminar('terminó la canción'); return; }
+        if (modo === 'tema' && temaHasta && performance.now() > temaHasta) { terminar('por tiempo'); return; }
         if (modo !== 'reloj' && ms && ms.key === 'cierre' && ms.d > 0) {
           const t = music.pos(); if (t == null || t <= 0) return;
           if (tIni == null) tIni = t;   // donde arrancó a sonar
           const fin = Math.min(ms.d, +C.finCancion > 0 ? +C.finCancion : ms.d - 0.2);
-          modo = 'tema'; const p = (t - tIni) / Math.max(5, fin - tIni); pintar(p); if (p >= 1) { listo = true; if (link) link.send({ type: 'creditosFin' }); }   // terminó: queda así y vuelve la luz de sala
+          if (modo !== 'tema') temaHasta = performance.now() + (Math.max(5, fin - tIni) + 4) * 1000;   // red de seguridad: lo que dura el tema y 4 s más
+          modo = 'tema'; const p = (t - tIni) / Math.max(5, fin - tIni); pintar(p); if (p >= 1) terminar('fin del rodillo');   // terminó: queda así y vuelve la luz de sala
           return;
         }
         if (!modo && performance.now() - t0 > 8000) { modo = 'reloj'; w0 = performance.now(); }
-        if (modo === 'reloj') { const p = (performance.now() - w0) / 1000 / (+C.segundos > 0 ? +C.segundos : 45); pintar(p); if (p >= 1) { listo = true; if (link) link.send({ type: 'creditosFin' }); } }
+        if (modo === 'reloj') { const p = (performance.now() - w0) / 1000 / (+C.segundos > 0 ? +C.segundos : 45); pintar(p); if (p >= 1) terminar('por reloj'); }
       };
       raf = requestAnimationFrame(loop);
       const espera = setInterval(() => { if (!$('#roll')) { cancelAnimationFrame(raf); clearInterval(espera); } }, 1000);
@@ -6396,7 +6432,7 @@ function initControl() {
         if (sq && sq.phase === 'apertura' && !sq.pending) armAuto(proximoNombre(S.slide), negro, () => goSlide(S.slide + 1, true));
         else if (!sq) log('🎞️ Pantalla en negro: tocá Siguiente cuando quieras seguir', 'o');
       }
-      if (msg.type === 'creditosFin') { if (SCRIPT[S.slide].k === 'cierre' && LOOKS.sala) { fireLook('sala'); log('💡 Terminaron los créditos: luz de sala', 'o'); } }
+      if (msg.type === 'creditosFin') { if (SCRIPT[S.slide].k === 'cierre') { if (LOOKS.sala) { fireLook('sala', true); log('💡 Terminaron los créditos: luz de sala', 'o'); } lamparasAparte('finCreditos'); } }
       if (msg.type === 'crMarcas' && Array.isArray(msg.t)) { S.crEn = { ...(S.crEn || {}), [msg.cfg || 'cuenta']: msg.t }; commit(true); log(`🎯 Frase ${msg.t.length} marcada en ${msg.t[msg.t.length - 1].toFixed(2)} s`, 'o'); }
       if (msg.type === 'cuentaFin' && SCRIPT[S.slide].k === 'cuentaReg' && msg.slide === S.slide) {   // llegó al 1: largan la intro de estudio y los créditos
         const sq = seqAhora();
@@ -6938,6 +6974,7 @@ function initControl() {
         }
         {
           if (Lx.apagar) { await postLamp(lamp, [{ code: 'switch_led', value: false }]); return true; }
+          if (Lx.encender) { await postLamp(lamp, [{ code: 'switch_led', value: true }]); return true; }   // v133: solo prender, con el color/brillo que tenía
           if (cfg.modo === 'dp') { await postLamp(lamp, dpCommands(Lx, cfg)); return true; }
           if (cfg.modo === 'vivo') {
             // Esta luz solo entiende la orden "en vivo" (control_data): todo se traduce a eso
@@ -6959,6 +6996,17 @@ function initControl() {
         }
   }
 
+  // v133: lámparas aparte: evento 'bajaLuz' (la previa baja la luz, o arranca la apertura) y 'finCreditos' (terminó el rodillo)
+  const aparteHecho = {};
+  function lamparasAparte(ev) {
+    LAMP_APARTE.forEach(n => {
+      const c = LAMP_CFG[n], apaga = [].concat(c.apagaEn || []).includes(ev), prende = [].concat(c.prendeEn || []).includes(ev);
+      if (!apaga && !prende) return;
+      const k = n + ':' + ev; if (aparteHecho[k] && Date.now() - aparteHecho[k] < 20000) return;   // no repetir la misma orden seguida
+      aparteHecho[k] = Date.now();
+      sendLookTo(n, apaga ? { apagar: true } : { encender: true }).then(() => log(`💡 ${c.nombre || n}: ${apaga ? 'apagada' : 'prendida'}`, 'o')).catch(e => log(`💡 ${c.nombre || n}: no respondió (${e.message || e})`, 'e'));
+    });
+  }
   let lightTimers = [];
   function clearLights() { lightTimers.forEach(clearTimeout); lightTimers = []; clearTimeout(festejoTimer); }
   // pasos: [[ms en que se tiene que VER, look], ...]
@@ -7119,7 +7167,7 @@ function initControl() {
     if (m === 'redoble' || m === 'revelado') return; // los maneja reveal()
     if (SCRIPT[S.slide].k === 'ganador') return;      // lo maneja revealWinner()
     clearLights();   // lo que quedaba programado de la pantalla anterior (ej.: el guion de la apertura) se corta siempre, aunque esta no tenga luces propias
-    if (m === 'cine') return runSteps(GUION.cine || cineSteps(SCRIPT[S.slide]));
+    if (m === 'cine') { lamparasAparte('bajaLuz'); return runSteps(GUION.cine || cineSteps(SCRIPT[S.slide])); }
     if (m === 'cuentaReg' && !(D.guion && D.guion.cuentaReg)) return runSteps(cuentaGuion(locuCfg(SCRIPT[S.slide])) === 'oscuro' ? [[0, 'oscuro']] : cuentaGuion(locuCfg(SCRIPT[S.slide])));
     if (m === 'presentadorGolpe' && !(D.guion && D.guion.presentadorGolpe)) return runSteps(golpeSteps());
     runCue(GUION[m]);
@@ -7989,7 +8037,7 @@ function initControl() {
   function execStep(step) {
     const a = lastMus || {};
     if (step.pantalla) S.previaModo = step.pantalla;
-    if (step.luz) { clearLights(); fireLook(step.luz, true); }
+    if (step.luz) { clearLights(); fireLook(step.luz, true); lamparasAparte('bajaLuz'); }
     if (step.volumen != null) {
       const ms = step.rampa ? Math.max(2000, ((a.d || 0) - (a.t || 0)) * 1000 - 1500) : 0;
       S.vol = step.volumen; $('#set-vol').value = S.vol; $('#set-vol-v').textContent = S.vol;
