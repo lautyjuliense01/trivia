@@ -1620,7 +1620,7 @@ body{background:
 <script>
 (() => {
 'use strict';
-const VERSION = 'v133 · 10/12 22:55';
+const VERSION = 'v134 · 10/12 23:05';
 const D = window.TRIVIA;
 D.rondas = (D.rondas || []).filter(r => r && r.activa !== false && (r.preguntas || []).length);   // activa: false = la ronda no se juega
 // respuesta: 'version' en datos.js = cuántas versiones del programa se hicieron (sale solo de VERSION: v97 → 97)
@@ -6432,7 +6432,12 @@ function initControl() {
         if (sq && sq.phase === 'apertura' && !sq.pending) armAuto(proximoNombre(S.slide), negro, () => goSlide(S.slide + 1, true));
         else if (!sq) log('🎞️ Pantalla en negro: tocá Siguiente cuando quieras seguir', 'o');
       }
-      if (msg.type === 'creditosFin') { if (SCRIPT[S.slide].k === 'cierre') { if (LOOKS.sala) { fireLook('sala', true); log('💡 Terminaron los créditos: luz de sala', 'o'); } lamparasAparte('finCreditos'); } }
+      if (msg.type === 'creditosFin') { if (SCRIPT[S.slide].k === 'cierre') {
+        if (LOOKS.sala) { fireLook('sala', true); log('💡 Terminaron los créditos: luz de sala', 'o'); } lamparasAparte('finCreditos');
+        // v134: a los 4 s pasa sola a las fotos del año (si tocás algo antes, no hace nada)
+        const k0 = S.slide, seg = D.fotosTrasCreditos != null ? +D.fotosTrasCreditos : 4;
+        if ((SCRIPT[k0 + 1] || {}).k === 'fotos' && seg >= 0) { log(`⏭ En ${seg} s pasa sola a las fotos`, 'o'); setTimeout(() => { if (S.slide === k0) goSlide(k0 + 1, true); }, seg * 1000); }
+      } }
       if (msg.type === 'crMarcas' && Array.isArray(msg.t)) { S.crEn = { ...(S.crEn || {}), [msg.cfg || 'cuenta']: msg.t }; commit(true); log(`🎯 Frase ${msg.t.length} marcada en ${msg.t[msg.t.length - 1].toFixed(2)} s`, 'o'); }
       if (msg.type === 'cuentaFin' && SCRIPT[S.slide].k === 'cuentaReg' && msg.slide === S.slide) {   // llegó al 1: largan la intro de estudio y los créditos
         const sq = seqAhora();

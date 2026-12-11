@@ -221,6 +221,7 @@ window.TRIVIA = {
      finCancion: segundo del video en que termina la música (null = el largo del video). "Fin" termina de salir ahí.
      segundos: duración del rodillo si la canción no llega a sonar */
   cierreCreditos: { finCancion: null, segundos: 45 },
+  fotosTrasCreditos: 4,   // segundos después de terminar los créditos en que pasa sola a las fotos del año (null o -1 = no pasa sola)
 
   /* ---------- Telón e imagen ----------
      El telón se calcula en la placa de video (WebGL): pliegues de tela, vaivén de aire y los paños que se corren.
@@ -348,6 +349,7 @@ window.TRIVIA = {
     'Mouse corrido fuera de la pantalla',
     'Volumen de la notebook en 100',
     'Abrir «Luces Trivia» en la notebook (la ventana negra de las luces)',
+    'Preparar las golosinas',
   ],
 
   /* Pantalla de espera "Gala" (previa): texto de arriba y frases que se van sucediendo (unos 7 s cada una) */
@@ -453,7 +455,7 @@ window.TRIVIA = {
     premios: 'fotos',        // luz fuerte para sacar fotos
     gracias: 'gracias',
     cierre: 'ambiente',      // durante los créditos; cuando termina el rodillo vuelve la luz de sala (look 'sala')
-    fotos: 'ambiente',       // fotos del año: luz cálida y tenue para ver la tele
+    fotos: null,             // fotos del año: no toca las luces (queda la luz de sala que se prendió al terminar los créditos)
   },
 
   /* Velocidad de las escenas de las luces: segundos por cada punto de velocidad de Tuya (calibrado con la tira: velocidad 5 ≈ 6 s).
