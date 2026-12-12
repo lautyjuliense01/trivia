@@ -716,7 +716,7 @@ body.apagon::before{content:'';position:fixed;inset:0;background:#000;z-index:45
 @keyframes gsBoom{from{opacity:0;transform:scale(2.2);filter:blur(12px)}to{opacity:1;transform:none;filter:none}}.v-cd.espera{opacity:0}
 .q-pts{color:var(--gold);white-space:nowrap}.q-pts i{font-style:normal;margin:0 .9em;opacity:.7}
 
-body.espejo .status-chip,body.espejo .yt-wrap,body.espejo #scr-sound,body.espejo #corto-pick{display:none!important}
+body.tv-activa .status-chip,body.tv-activa .yt-wrap .yt-label,body.tv-activa .yt-toast,body.espejo .status-chip,body.espejo .yt-wrap,body.espejo #scr-sound,body.espejo #corto-pick{display:none!important}
 #espejo-wrap{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:10px;background:#000;margin-top:8px}
 #espejo-wrap iframe{position:absolute;left:0;top:0;width:1280px;height:720px;border:0;transform-origin:0 0;pointer-events:none}
 /* v32: presentamos con corte a negro y título entre polvo */
@@ -1631,7 +1631,7 @@ body{background:
 <script>
 (() => {
 'use strict';
-const VERSION = 'v136 · 11/12 23:35';
+const VERSION = 'v138 · 11/12 23:58';
 const D = window.TRIVIA;
 D.rondas = (D.rondas || []).filter(r => r && r.activa !== false && (r.preguntas || []).length);   // activa: false = la ronda no se juega
 // respuesta: 'version' en datos.js = cuántas versiones del programa se hicieron (sale solo de VERSION: v97 → 97)
@@ -5605,6 +5605,7 @@ function initScreen() {
   window.__logSink = (text, kind) => link.send({ type: 'log', text, kind });
 
   $('#unlock-btn').addEventListener('click', async () => {
+    document.body.classList.add('tv-activa');   // v137: desde acá no se ve más el código ni la conexión
     const perm = cortoPermiso().then(() => fotosPermiso());   // primero el permiso del video recordado: si va después de la pantalla completa, el navegador lo rechaza
     $('#unlock').hidden = true;
     keepAwake(); audioCtx();
