@@ -532,12 +532,12 @@ window.TRIVIA = {
      Después de las reglas: se dan vuelta los premios de a uno y al final aparece el ticket dorado.
      foto: opcional ('premios/archivo.jpg' subido al repositorio) · detalle: opcional, una línea */
   premiosEnJuego: [
-    // ⚠️ Simulación con premios de ejemplo. icono: 'vela', 'libro', 'bateria', 'vino', 'cafetera', 'regalo' (o foto: 'premios/archivo.jpg')
+    // icono: 'vela', 'tabla', 'mate', 'bateria', 'dados', 'libro', 'vino', 'cafetera', 'regalo' (o foto: 'premios/archivo.jpg')
     { nombre: 'Vela aromática', icono: 'vela' },
-    { nombre: 'Libro', icono: 'libro' },
-    { nombre: 'Powerbank', icono: 'bateria' },
-    { nombre: 'Vino', icono: 'vino' },
-    { nombre: 'Cafetera', icono: 'cafetera' },
+    { nombre: 'Tabla de madera HI', icono: 'tabla' },
+    { nombre: 'Matermo', icono: 'mate' },
+    { nombre: 'Power bank', icono: 'bateria' },
+    { nombre: 'Juego de mesa', icono: 'dados' },
   ],
   /* Botón 🎫 del celu: lo tocás antes de decir "el ticket dorado" y aparece en la tele con su sonido, en cualquier momento.
      ms: cuánto dura · luz: false para que el techo no destelle */
