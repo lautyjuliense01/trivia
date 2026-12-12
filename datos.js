@@ -616,7 +616,6 @@ window.TRIVIA = {
         { imagen: 'fotos/foto2.jpg', texto: '¿Qué equipo es?', respuesta: 'Incubadora Medix PC305' },
         { imagen: 'fotos/foto3.jpg', texto: '¿Qué equipo es?', respuesta: 'Centrífuga Presvac DCS-16RTV' },
         { imagen: 'fotos/foto4.jpg', texto: '¿Qué equipo es?', respuesta: 'Cama eléctrica Stryker SV-2' },
-        { imagen: 'fotos/foto5.jpg', texto: '¿Qué equipo es?', respuesta: 'Holter Eccosur HT103' },
         { imagen: 'fotos/foto6.jpg', texto: '¿Qué equipo es?', respuesta: 'Monitor Mindray ePM 12' },
       ],
     },
@@ -640,8 +639,17 @@ window.TRIVIA = {
     {
       titulo: '¿Quién dijo?',
       tipo: 'quien',
+      reglas: ['Cada acierto suma 100 puntos.'],
       preguntas: [
-        // ⚠️ A completar: la ronda no se juega mientras esté vacía
+        { mensajes: [{ texto: 'Quedó en funcionamiento pero casi segura que va a dejar de funcionar apenas la muevan un poco', hora: '19:36' }],
+          respuesta: 'Carolina' },
+        { mensajes: [{ texto: 'Muchas gracias a todo el equipo realmente, re lindo grupo y experiencia! Me sirvió para saber en dónde me encuentro y que trabajar. Que tengan muy felices fiestas!! 🎄🥂', hora: '15:21' }],
+          respuesta: 'Ignacio (PPS)', nota: 'Ignacio Riachi, al terminar su PPS.' },
+        { mensajes: [
+          ...Array(12).fill({ texto: '🚫 Se eliminó este mensaje.', hora: '12:01' }) ],
+          respuesta: 'Carolina', nota: 'El 11 de febrero: 12 mensajes seguidos, todos borrados a las 12:01.' },
+        { mensajes: [{ texto: 'Voy a borrar las preguntas boludas para no salir en la trivia del año que viene', hora: '15:21' }],
+          respuesta: 'Tomás', nota: 'No le funcionó.' },
       ],
     },
     {
